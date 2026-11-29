@@ -288,7 +288,101 @@ async function DashboardContent() {
           </Card>
         )}
 
-        {/* Upcoming Workspace Modules */}
+        <Card className="lg:col-span-5 border-border bg-card">
+          <CardHeader className="border-b border-border/70">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
+                <Layers className="size-4 text-emerald-brand" aria-hidden="true" />
+                Digital Twin
+              </CardTitle>
+              <Link
+                href="/dashboard/digital-twin"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                )}
+              >
+                View Twin
+                <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <CardDescription>
+              Visual representation of your career persona with skills and projects.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="lg:col-span-5 border-border bg-card">
+          <CardHeader className="border-b border-border/70">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
+                <Layers className="size-4 text-emerald-brand" aria-hidden="true" />
+                Interview Preparation
+              </CardTitle>
+              <Link
+                href="/dashboard/interview"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                )}
+              >
+                Practice
+                <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <CardDescription>
+              Mock interview questions tailored to your target role.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="lg:col-span-5 border-border bg-card">
+          <CardHeader className="border-b border-border/70">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
+                <Layers className="size-4 text-emerald-brand" aria-hidden="true" />
+                Project Recommendations
+              </CardTitle>
+              <Link
+                href="/dashboard/project-recommendations"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                )}
+              >
+                View Recommendations
+                <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <CardDescription>
+              AI‑generated projects matching your interests, education and weekly learning capacity.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+<Card className="lg:col-span-5 border-border bg-card">
+  <CardHeader className="border-b border-border/70">
+    <div className="flex items-center justify-between">
+      <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
+        <Layers className="size-4 text-emerald-brand" aria-hidden="true" />
+        Adaptive Career Roadmap
+      </CardTitle>
+      <Link
+        href="/dashboard/roadmap"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+        )}
+      >
+        Open Roadmap
+        <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+      </Link>
+    </div>
+    <CardDescription>
+      Prioritized milestones tailored to your target role and current gaps.
+    </CardDescription>
+  </CardHeader>
+</Card>
+
+/* Upcoming Workspace Modules */
         <Card className="lg:col-span-5 border-border bg-card">
           <CardHeader>
             <div className="flex items-center justify-between">

@@ -1,5 +1,5 @@
-import { getVerifiedResourcesForSkill, SKILL_PREREQUISITES } from '../../src/lib/roadmap-resources';
-import { validateRoadmapWorkload, computeRoadmapDiff } from '../../src/lib/roadmap-engine';
+import { getVerifiedResourcesForSkill, SKILL_PREREQUISITES } from '@/lib/roadmap-resources';
+import { validateRoadmapWorkload, computeRoadmapDiff } from '@/lib/roadmap-engine';
 
 function logResult(name: string, ok: boolean) {
   console.log(`${name}: ${ok ? '✅ PASS' : '❌ FAIL'}`);
