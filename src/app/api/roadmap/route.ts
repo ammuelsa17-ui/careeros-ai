@@ -21,6 +21,7 @@ import {
   computeRoadmapInputSignature,
   createRoadmapVersionForUser,
   getRoadmapHistoryForUser,
+  selectLatestRoadmapForCareer,
   toggleMilestoneCompletionForUser,
 } from "@/services/db/roadmaps";
 
@@ -80,7 +81,7 @@ export async function GET() {
     latestAssessment,
   });
 
-  const latestRoadmap = roadmaps[0] ?? null;
+  const latestRoadmap = selectLatestRoadmapForCareer(roadmaps, career.id);
   const isStale = latestRoadmap
     ? latestRoadmap.inputSignature !== currentSignature
     : true;
@@ -158,7 +159,7 @@ export async function POST(request: Request) {
     latestAssessment,
   });
 
-  const previousRoadmap = roadmaps[0] ?? null;
+  const previousRoadmap = selectLatestRoadmapForCareer(roadmaps, career.id);
 
   if (
     previousRoadmap &&
@@ -199,17 +200,24 @@ export async function POST(request: Request) {
       }
     }
 
+    const validKeys = new Set(
+      normalizedPhases.flatMap((p) => p.milestones.map((m) => m.milestoneKey))
+    );
+    const validPreservedKeys = preservedCompletedKeys.filter((k) =>
+      validKeys.has(k)
+    );
+
     const versionDiff = previousRoadmap
       ? computeRoadmapDiff({
           previousVersion: previousRoadmap.version,
           previousData: previousRoadmap.roadmapData,
           nextPhases: normalizedPhases,
-          preservedCompletedKeys,
+          preservedCompletedKeys: validPreservedKeys,
           changeReason,
         })
       : null;
 
-    const nextVersion = previousRoadmap ? previousRoadmap.version + 1 : 1;
+    const nextVersion = (roadmaps[0]?.version ?? 0) + 1;
 
     const { roadmap, error: saveError } = await createRoadmapVersionForUser({
       userId: user.id,
@@ -224,7 +232,7 @@ export async function POST(request: Request) {
         coverageMetrics,
         versionDiff,
       },
-      completedMilestoneKeys: preservedCompletedKeys,
+      completedMilestoneKeys: validPreservedKeys,
       modelUsed,
     });
 

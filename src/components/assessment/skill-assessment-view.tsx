@@ -288,7 +288,7 @@ export function SkillAssessmentView({
                             {growth.previousAttemptScore}% →{" "}
                             {growth.currentAttemptScore}% (
                             {growth.overallDelta >= 0 ? "+" : ""}
-                            {growth.overallDelta}%)
+                            {growth.overallDelta} percentage points)
                           </span>
                         </div>
                         <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">

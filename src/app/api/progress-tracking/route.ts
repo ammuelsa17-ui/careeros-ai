@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { GeminiDiscoveryError } from "@/services/ai/gemini-discovery";
 import { generateProgressTracking } from "@/services/ai/gemini-progress-tracking";
+import { resolveCareerForAssessment } from "@/services/db/assessments";
+import { getCareerDiscoveryForUser } from "@/services/db/career-discovery";
 import { getStudentProfileForUser } from "@/services/db/profiles";
-import { getRoadmapHistoryForUser } from "@/services/db/roadmaps";
+import {
+  getRoadmapHistoryForUser,
+  selectLatestRoadmapForCareer,
+} from "@/services/db/roadmaps";
 import { createClient } from "@/services/db/supabase/server";
 
 export async function GET() {
@@ -16,11 +21,15 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [{ profile, error: profileError }, { roadmaps, error: roadmapError }] =
-    await Promise.all([
-      getStudentProfileForUser(user.id),
-      getRoadmapHistoryForUser(user.id),
-    ]);
+  const [
+    { profile, error: profileError },
+    { discovery },
+    { roadmaps, error: roadmapError },
+  ] = await Promise.all([
+    getStudentProfileForUser(user.id),
+    getCareerDiscoveryForUser(user.id),
+    getRoadmapHistoryForUser(user.id),
+  ]);
 
   if (profileError) {
     return NextResponse.json({ error: profileError }, { status: 500 });
@@ -36,7 +45,14 @@ export async function GET() {
   }
 
   try {
-    const latestRoadmap = roadmaps[0] ?? null;
+    const activeCareer = resolveCareerForAssessment({
+      selectedCareerId: discovery?.selectedCareerId ?? null,
+      profile,
+    });
+    const latestRoadmap = selectLatestRoadmapForCareer(
+      roadmaps,
+      activeCareer.id
+    );
     const { progress, modelUsed } = await generateProgressTracking({
       profile,
       roadmap: latestRoadmap,

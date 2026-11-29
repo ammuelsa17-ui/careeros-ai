@@ -17,7 +17,12 @@ import {
   getAuthenticatedUser,
   getStudentProfileForUser,
 } from "@/services/db/profiles";
-import { getRoadmapHistoryForUser } from "@/services/db/roadmaps";
+import { getCareerDiscoveryForUser } from "@/services/db/career-discovery";
+import { resolveCareerForAssessment } from "@/services/db/assessments";
+import {
+  getRoadmapHistoryForUser,
+  selectLatestRoadmapForCareer,
+} from "@/services/db/roadmaps";
 import { createClient } from "@/services/db/supabase/server";
 
 export async function ProgressView() {
@@ -26,11 +31,15 @@ export async function ProgressView() {
     redirect("/login?next=/dashboard/progress");
   }
 
-  const [{ profile, error: profileError }, { roadmaps, error: roadmapError }] =
-    await Promise.all([
-      getStudentProfileForUser(user.id),
-      getRoadmapHistoryForUser(user.id),
-    ]);
+  const [
+    { profile, error: profileError },
+    { discovery },
+    { roadmaps, error: roadmapError },
+  ] = await Promise.all([
+    getStudentProfileForUser(user.id),
+    getCareerDiscoveryForUser(user.id),
+    getRoadmapHistoryForUser(user.id),
+  ]);
 
   if (profileError || roadmapError) {
     return (
@@ -54,7 +63,11 @@ export async function ProgressView() {
     );
   }
 
-  const latestRoadmap = roadmaps[0] ?? null;
+  const activeCareer = resolveCareerForAssessment({
+    selectedCareerId: discovery?.selectedCareerId ?? null,
+    profile,
+  });
+  const latestRoadmap = selectLatestRoadmapForCareer(roadmaps, activeCareer.id);
   const deterministic = calculateRoadmapProgress(latestRoadmap);
   const currentSignature = computeConnectedInputSignature({
     careerId: latestRoadmap?.careerId ?? null,

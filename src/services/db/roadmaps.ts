@@ -163,3 +163,10 @@ export async function toggleMilestoneCompletionForUser(params: {
 
   return { completedMilestoneKeys: updatedKeys, error: null };
 }
+
+export function selectLatestRoadmapForCareer(
+  roadmaps: LearningRoadmapRecord[],
+  careerId: string
+): LearningRoadmapRecord | null {
+  return roadmaps.find((r) => r.careerId === careerId) ?? null;
+}

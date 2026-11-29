@@ -232,7 +232,7 @@ export async function DigitalTwinView() {
                     {scenario.label}
                   </p>
                   <span className="rounded-full bg-teal-deep px-2 py-0.5 font-mono text-xs font-semibold text-warm-sand">
-                    {scenario.currentReadinessPct}% → {scenario.projectedReadinessPct}% (+{scenario.deltaPct}%)
+                    {scenario.currentReadinessPct}% → {scenario.projectedReadinessPct}% (+{scenario.deltaPct} pts)
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground">

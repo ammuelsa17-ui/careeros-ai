@@ -20,8 +20,14 @@ import {
 } from "@/services/db/assessments";
 import { getCareerDiscoveryForUser } from "@/services/db/career-discovery";
 import { getStudentProfileForUser } from "@/services/db/profiles";
-import { getRoadmapHistoryForUser } from "@/services/db/roadmaps";
-import { getSkillGapAnalysisForUser } from "@/services/db/skill-gaps";
+import {
+  getRoadmapHistoryForUser,
+  selectLatestRoadmapForCareer,
+} from "@/services/db/roadmaps";
+import {
+  computeGapInputSignature,
+  getSkillGapAnalysisForUser,
+} from "@/services/db/skill-gaps";
 import type { StudentProfile } from "@/types/profile";
 
 export interface UnifiedCareerReadiness {
@@ -55,19 +61,18 @@ export async function getUnifiedCareerReadinessForUser(
   ]);
 
   const combinedError = profileError ?? assessError ?? roadmapError ?? null;
-  const latestRoadmap = roadmaps[0] ?? null;
-  const roadmapProgress = calculateRoadmapProgress(latestRoadmap);
 
   if (!profile) {
+    const emptyProgress = calculateRoadmapProgress(null);
     return {
       profile: null,
       careerTitle: "Not configured",
       careerId: null,
       hasAssessment: false,
-      hasRoadmap: Boolean(latestRoadmap),
+      hasRoadmap: false,
       gapSummary: null,
       coverageMetrics: null,
-      roadmapProgress,
+      roadmapProgress: emptyProgress,
       nextBestAction: computeNextBestAction({
         hasProfile: false,
         careerTitle: "Target Role",
@@ -76,10 +81,10 @@ export async function getUnifiedCareerReadinessForUser(
         coveragePct: 0,
         priorityGaps: [],
         unassessedSkills: [],
-        hasRoadmap: Boolean(latestRoadmap),
-        pendingMilestones: roadmapProgress.pendingMilestones,
-        completedCount: roadmapProgress.completedCount,
-        totalMilestones: roadmapProgress.totalMilestones,
+        hasRoadmap: false,
+        pendingMilestones: [],
+        completedCount: 0,
+        totalMilestones: 0,
       }),
       error: combinedError,
     };
@@ -89,6 +94,8 @@ export async function getUnifiedCareerReadinessForUser(
     selectedCareerId: discovery?.selectedCareerId ?? null,
     profile,
   });
+  const latestRoadmap = selectLatestRoadmapForCareer(roadmaps, career.id);
+  const roadmapProgress = calculateRoadmapProgress(latestRoadmap);
   const latestAssessment =
     assessments.find((a) => a.careerId === career.id) ?? null;
   const gapSummary = computeDeterministicSkillGaps({
@@ -98,7 +105,18 @@ export async function getUnifiedCareerReadinessForUser(
   });
   const coverageMetrics = computeCoverageMetrics(gapSummary);
 
-  const aiFocusHint = analysis?.analysisData?.summary ?? null;
+  const expectedGapSig = computeGapInputSignature({
+    careerId: career.id,
+    profile,
+    latestAssessment,
+  });
+  const isAnalysisFresh =
+    Boolean(analysis) &&
+    analysis?.careerId === career.id &&
+    analysis?.inputSignature === expectedGapSig;
+  const aiFocusHint = isAnalysisFresh
+    ? analysis?.analysisData?.summary ?? null
+    : null;
 
   const nextBestAction = computeNextBestAction({
     hasProfile: true,

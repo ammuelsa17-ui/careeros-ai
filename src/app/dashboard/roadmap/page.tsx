@@ -26,6 +26,7 @@ import {
 import {
   computeRoadmapInputSignature,
   getRoadmapHistoryForUser,
+  selectLatestRoadmapForCareer,
 } from "@/services/db/roadmaps";
 import { cn } from "@/lib/utils";
 
@@ -116,7 +117,7 @@ async function RoadmapContent() {
     latestAssessment,
   });
 
-  const latestRoadmap = roadmaps[0] ?? null;
+  const latestRoadmap = selectLatestRoadmapForCareer(roadmaps, career.id);
   const isStale = latestRoadmap
     ? latestRoadmap.inputSignature !== currentSignature
     : true;

@@ -28,27 +28,6 @@ import {
 import { getUnifiedCareerReadinessForUser } from "@/services/db/readiness";
 import { cn } from "@/lib/utils";
 
-const UPCOMING_MODULES = [
-  {
-    title: "Skill Baseline Diagnostic",
-    description:
-      "Structured intake for coursework, projects, and technical strengths.",
-    status: "Upcoming",
-  },
-  {
-    title: "Adaptive Career Roadmap",
-    description:
-      "Prioritized milestones tailored to your target role and current gaps.",
-    status: "Upcoming",
-  },
-  {
-    title: "Readiness Proof Ledger",
-    description:
-      "Track verified projects and artifacts demonstrating role readiness.",
-    status: "Upcoming",
-  },
-] as const;
-
 async function DashboardContent() {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -549,45 +528,6 @@ async function DashboardContent() {
   </CardHeader>
 </Card>
 
-{/* Upcoming Workspace Modules */}
-        <Card className="lg:col-span-5 border-border bg-card">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
-                <Layers
-                  className="size-4 text-emerald-brand"
-                  aria-hidden="true"
-                />
-                Upcoming Modules
-              </CardTitle>
-              <StatusBadge variant="upcoming" dot>
-                In Roadmap
-              </StatusBadge>
-            </div>
-            <CardDescription>
-              AI-powered capabilities scheduled for upcoming stages.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-3">
-            {UPCOMING_MODULES.map((mod) => (
-              <div
-                key={mod.title}
-                className="rounded-lg border border-border bg-background/70 p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-teal-deep">
-                    {mod.title}
-                  </p>
-                  <StatusBadge variant="upcoming">{mod.status}</StatusBadge>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {mod.description}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
       </div>
     </DashboardShell>
   );
