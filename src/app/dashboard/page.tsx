@@ -1,5 +1,16 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, Layers, Sparkles } from "lucide-react";
+import { redirect } from "next/navigation";
+import {
+  ArrowRight,
+  Clock,
+  Compass,
+  GraduationCap,
+  Layers,
+  Pencil,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -10,8 +21,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  getAuthenticatedUser,
+  getStudentProfileForUser,
+} from "@/services/db/profiles";
 import { cn } from "@/lib/utils";
 
 const UPCOMING_MODULES = [
@@ -35,110 +49,245 @@ const UPCOMING_MODULES = [
   },
 ] as const;
 
-export default function DashboardPage() {
+async function DashboardContent() {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    redirect("/login?next=/dashboard");
+  }
+
+  const { profile, error: profileError } = await getStudentProfileForUser(
+    user.id
+  );
+
   return (
     <DashboardShell
       title="Career Workspace"
-      subtitle="Establish your baseline to unlock adaptive career guidance."
+      subtitle={
+        profile
+          ? "Your saved career baseline and active direction."
+          : "Establish your baseline to unlock adaptive career guidance."
+      }
+      userEmail={user.email}
       headerAction={
         <Link
-          href="/"
+          href="/onboarding"
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
             "border-border bg-card text-teal-deep hover:bg-sage-tint/60"
           )}
         >
-          Overview
+          {profile ? (
+            <>
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Edit Profile
+            </>
+          ) : (
+            <>
+              Begin Setup
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </>
+          )}
         </Link>
       }
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Primary Empty State & Onboarding Entry Point */}
-        <Card className="lg:col-span-7 border-border bg-card">
-          <CardHeader className="border-b border-border/70">
-            <div className="flex items-center justify-between gap-3">
-              <StatusBadge variant="active" dot>
-                Onboarding Entry Point
-              </StatusBadge>
-              <span className="font-mono text-xs text-muted-foreground">
-                Step 0 of 3
-              </span>
-            </div>
-            <CardTitle className="mt-3 text-2xl text-teal-deep">
-              Your career profile is not configured yet
-            </CardTitle>
-            <CardDescription>
-              Start by naming the target role you want to work toward. Once
-              profile persistence and AI diagnostics are connected, CareerOS AI
-              will map your skill baseline and generate your roadmap here.
-            </CardDescription>
-          </CardHeader>
+      {profileError && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          Unable to load profile: {profileError}
+        </div>
+      )}
 
-          <CardContent className="pt-6">
-            <div className="rounded-xl border border-dashed border-emerald-brand/40 bg-sage-tint/35 p-5">
-              <div className="flex items-start gap-3.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-deep text-warm-sand">
-                  <Compass className="size-4" aria-hidden="true" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Main Profile View or Empty State */}
+        {profile ? (
+          <Card className="lg:col-span-7 border-border bg-card">
+            <CardHeader className="border-b border-border/70">
+              <div className="flex items-center justify-between gap-3">
+                <StatusBadge variant="ready" dot>
+                  Profile Active
+                </StatusBadge>
+                <span className="font-mono text-xs text-muted-foreground">
+                  Saved in PostgreSQL
                 </span>
-                <div className="min-w-0 flex-1">
-                  <label
-                    htmlFor="target-role-preview"
-                    className="block text-sm font-semibold text-teal-deep"
-                  >
-                    Target career direction
-                  </label>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Example: Full-Stack Engineer, Product Analyst, ML Engineer
-                  </p>
-                  <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-                    <Input
-                      id="target-role-preview"
-                      placeholder="Enter your target role..."
-                      disabled
-                      aria-describedby="onboarding-stage-note"
+              </div>
+              <CardTitle className="mt-3 text-2xl text-teal-deep">
+                {profile.targetCareer}
+              </CardTitle>
+              <CardDescription>
+                Your career profile is persisted and isolated to your account.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="flex flex-col gap-5 pt-6">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-border bg-background/70 p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <GraduationCap
+                      className="size-3.5 text-emerald-brand"
+                      aria-hidden="true"
                     />
-                    <button
-                      type="button"
-                      disabled
-                      className={cn(
-                        buttonVariants({ size: "lg" }),
-                        "h-10 shrink-0 bg-teal-deep px-4 text-warm-sand"
-                      )}
-                    >
-                      Begin Setup
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </button>
+                    <span>Education</span>
                   </div>
-                  <p
-                    id="onboarding-stage-note"
-                    className="mt-2.5 text-xs text-muted-foreground"
-                  >
-                    Interactive onboarding will activate once authentication and
-                    database storage are enabled in upcoming stages.
+                  <p className="mt-1.5 text-sm font-semibold text-teal-deep">
+                    {profile.education}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {profile.academicYear}
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-border bg-background/70 p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <Clock
+                      className="size-3.5 text-emerald-brand"
+                      aria-hidden="true"
+                    />
+                    <span>Weekly Pace</span>
+                  </div>
+                  <p className="mt-1.5 text-sm font-semibold text-teal-deep">
+                    {profile.weeklyLearningHours} hrs / week
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Committed learning time
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-border bg-background/70 p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <Target
+                      className="size-3.5 text-amber-accent"
+                      aria-hidden="true"
+                    />
+                    <span>Timeline</span>
+                  </div>
+                  <p className="mt-1.5 text-sm font-semibold text-teal-deep">
+                    {profile.targetTimeline}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Target horizon
                   </p>
                 </div>
               </div>
-            </div>
-          </CardContent>
 
-          <CardFooter className="justify-between gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <Sparkles
-                className="size-3.5 text-emerald-brand"
-                aria-hidden="true"
-              />
-              No placeholder scores or synthetic metrics shown
-            </span>
-            <StatusBadge variant="upcoming">Stage 2 Shell</StatusBadge>
-          </CardFooter>
-        </Card>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Current Skills ({profile.skills.length})
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-full border border-emerald-brand/30 bg-sage-tint px-2.5 py-1 text-xs font-medium text-teal-deep"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Career Interests ({profile.interests.length})
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.interests.map((interest) => (
+                    <span
+                      key={interest}
+                      className="rounded-full border border-teal-deep/20 bg-teal-deep px-2.5 py-1 text-xs font-medium text-warm-sand"
+                    >
+                      {interest}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+
+            <CardFooter className="justify-between gap-3 text-xs text-muted-foreground">
+              <span>Ready for Stage 4 AI diagnostics</span>
+              <Link
+                href="/onboarding"
+                className="font-semibold text-emerald-brand underline-offset-4 hover:underline"
+              >
+                Update profile
+              </Link>
+            </CardFooter>
+          </Card>
+        ) : (
+          <Card className="lg:col-span-7 border-border bg-card">
+            <CardHeader className="border-b border-border/70">
+              <div className="flex items-center justify-between gap-3">
+                <StatusBadge variant="active" dot>
+                  Onboarding Entry Point
+                </StatusBadge>
+                <span className="font-mono text-xs text-muted-foreground">
+                  Step 0 of 3
+                </span>
+              </div>
+              <CardTitle className="mt-3 text-2xl text-teal-deep">
+                Your career profile is not configured yet
+              </CardTitle>
+              <CardDescription>
+                Complete the 3-step setup to record your academic background,
+                skills, interests, and target career direction.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-6">
+              <div className="rounded-xl border border-dashed border-emerald-brand/40 bg-sage-tint/35 p-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-deep text-warm-sand">
+                      <Compass className="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-teal-deep">
+                        3-Step Student Baseline
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Education &amp; year · Skills &amp; interests · Target
+                        career &amp; weekly hours
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    href="/onboarding"
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "h-10 shrink-0 bg-teal-deep px-5 text-warm-sand hover:bg-emerald-brand"
+                    )}
+                  >
+                    Begin Setup
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+
+            <CardFooter className="justify-between gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <Sparkles
+                  className="size-3.5 text-emerald-brand"
+                  aria-hidden="true"
+                />
+                Protected by Supabase Row Level Security
+              </span>
+              <StatusBadge variant="ready">Ready</StatusBadge>
+            </CardFooter>
+          </Card>
+        )}
 
         {/* Upcoming Workspace Modules */}
         <Card className="lg:col-span-5 border-border bg-card">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
-                <Layers className="size-4 text-emerald-brand" aria-hidden="true" />
+                <Layers
+                  className="size-4 text-emerald-brand"
+                  aria-hidden="true"
+                />
                 Upcoming Modules
               </CardTitle>
               <StatusBadge variant="upcoming" dot>
@@ -146,7 +295,7 @@ export default function DashboardPage() {
               </StatusBadge>
             </div>
             <CardDescription>
-              Capabilities scheduled for upcoming implementation stages.
+              AI-powered capabilities scheduled for upcoming stages.
             </CardDescription>
           </CardHeader>
 
@@ -171,5 +320,13 @@ export default function DashboardPage() {
         </Card>
       </div>
     </DashboardShell>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <DashboardContent />
+    </Suspense>
   );
 }

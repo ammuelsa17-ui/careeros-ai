@@ -10,6 +10,7 @@ import {
   FileCheck2,
   Home,
   LayoutDashboard,
+  LogOut,
   Map,
   Menu,
   Sparkles,
@@ -18,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
+import { logoutAction } from "@/services/db/auth-actions";
 
 interface NavItem {
   label: string;
@@ -55,6 +57,7 @@ const NAV_ITEMS: NavItem[] = [
 export interface DashboardShellProps {
   title: string;
   subtitle?: string;
+  userEmail?: string;
   headerAction?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -62,6 +65,7 @@ export interface DashboardShellProps {
 export function DashboardShell({
   title,
   subtitle,
+  userEmail,
   headerAction,
   children,
 }: DashboardShellProps) {
@@ -70,7 +74,10 @@ export function DashboardShell({
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   const renderNavLinks = (isCollapsed: boolean) => (
-    <nav aria-label="Dashboard navigation" className="flex flex-1 flex-col gap-1.5 px-3 py-4">
+    <nav
+      aria-label="Dashboard navigation"
+      className="flex flex-1 flex-col gap-1.5 px-3 py-4"
+    >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const isActive = !item.upcoming && pathname === item.href;
@@ -80,6 +87,7 @@ export function DashboardShell({
             <div
               key={item.label}
               aria-disabled="true"
+              aria-label={`${item.label} (Upcoming)`}
               title={`${item.label} (Upcoming)`}
               className={cn(
                 "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-warm-sand/55 select-none",
@@ -88,7 +96,11 @@ export function DashboardShell({
             >
               <span className="flex items-center gap-3">
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
-                {!isCollapsed && <span>{item.label}</span>}
+                {!isCollapsed ? (
+                  <span>{item.label}</span>
+                ) : (
+                  <span className="sr-only">{item.label}</span>
+                )}
               </span>
               {!isCollapsed && (
                 <span className="rounded-full border border-amber-accent/40 bg-amber-accent/15 px-2 py-0.5 text-[10px] font-medium text-amber-accent">
@@ -104,6 +116,8 @@ export function DashboardShell({
             key={item.label}
             href={item.href}
             onClick={() => setMobileOpen(false)}
+            aria-label={isCollapsed ? item.label : undefined}
+            title={isCollapsed ? item.label : undefined}
             aria-current={isActive ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
@@ -114,7 +128,11 @@ export function DashboardShell({
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            {!isCollapsed && <span>{item.label}</span>}
+            {!isCollapsed ? (
+              <span>{item.label}</span>
+            ) : (
+              <span className="sr-only">{item.label}</span>
+            )}
           </Link>
         );
       })}
@@ -139,12 +157,18 @@ export function DashboardShell({
         >
           <Link
             href="/"
+            aria-label={collapsed ? "CareerOS AI Home" : undefined}
+            title={collapsed ? "CareerOS AI" : undefined}
             className="flex items-center gap-2.5 font-bold tracking-tight text-warm-sand"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-brand text-warm-sand">
               <Compass className="size-4" aria-hidden="true" />
             </span>
-            {!collapsed && <span className="text-base">CareerOS AI</span>}
+            {!collapsed ? (
+              <span className="text-base">CareerOS AI</span>
+            ) : (
+              <span className="sr-only">CareerOS AI</span>
+            )}
           </Link>
         </div>
 
@@ -152,16 +176,53 @@ export function DashboardShell({
 
         <div className="border-t border-sidebar-border p-3">
           <div className="flex flex-col gap-2">
+            {!collapsed && userEmail && (
+              <p
+                title={userEmail}
+                className="truncate px-3 py-1 text-[11px] text-warm-sand/65"
+              >
+                {userEmail}
+              </p>
+            )}
+
             <Link
               href="/"
+              aria-label={collapsed ? "Back to Landing" : undefined}
+              title={collapsed ? "Back to Landing" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-warm-sand/75 transition-colors hover:bg-sidebar-accent hover:text-warm-sand",
                 collapsed && "justify-center px-2"
               )}
             >
               <Home className="size-4 shrink-0" aria-hidden="true" />
-              {!collapsed && <span>Back to Landing</span>}
+              {!collapsed ? (
+                <span>Back to Landing</span>
+              ) : (
+                <span className="sr-only">Back to Landing</span>
+              )}
             </Link>
+
+            <form action={logoutAction}>
+              <Button
+                type="submit"
+                variant="ghost"
+                size="sm"
+                aria-label={collapsed ? "Sign out" : undefined}
+                title={collapsed ? "Sign out" : undefined}
+                className={cn(
+                  "w-full text-warm-sand/80 hover:bg-sidebar-accent hover:text-warm-sand",
+                  collapsed ? "justify-center px-0" : "justify-start gap-3 px-3"
+                )}
+              >
+                <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                {!collapsed ? (
+                  <span className="text-xs">Sign out</span>
+                ) : (
+                  <span className="sr-only">Sign out</span>
+                )}
+              </Button>
+            </form>
+
             <Button
               type="button"
               variant="ghost"
@@ -201,6 +262,7 @@ export function DashboardShell({
             <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
               <Link
                 href="/"
+                onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5 text-base font-bold tracking-tight text-warm-sand"
               >
                 <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-brand text-warm-sand">
@@ -222,14 +284,34 @@ export function DashboardShell({
 
             {renderNavLinks(false)}
 
-            <div className="border-t border-sidebar-border p-3">
+            <div className="border-t border-sidebar-border p-3 flex flex-col gap-2">
+              {userEmail && (
+                <p
+                  title={userEmail}
+                  className="truncate px-3 py-1 text-[11px] text-warm-sand/65"
+                >
+                  {userEmail}
+                </p>
+              )}
               <Link
                 href="/"
+                onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-warm-sand/80 hover:bg-sidebar-accent hover:text-warm-sand"
               >
                 <Home className="size-4 shrink-0" aria-hidden="true" />
                 <span>Back to Landing</span>
               </Link>
+              <form action={logoutAction}>
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start gap-3 px-3 text-warm-sand/80 hover:bg-sidebar-accent hover:text-warm-sand"
+                >
+                  <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="text-xs">Sign out</span>
+                </Button>
+              </form>
             </div>
           </div>
         </div>
@@ -257,7 +339,7 @@ export function DashboardShell({
                     {title}
                   </h1>
                   <StatusBadge variant="ready" className="hidden sm:inline-flex">
-                    Workspace Preview
+                    Active Session
                   </StatusBadge>
                 </div>
                 {subtitle && (
@@ -268,9 +350,7 @@ export function DashboardShell({
               </div>
             </div>
 
-            {headerAction && (
-              <div className="shrink-0">{headerAction}</div>
-            )}
+            {headerAction && <div className="shrink-0">{headerAction}</div>}
           </div>
         </header>
 
