@@ -24,8 +24,8 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   getAuthenticatedUser,
-  getStudentProfileForUser,
 } from "@/services/db/profiles";
+import { getUnifiedCareerReadinessForUser } from "@/services/db/readiness";
 import { cn } from "@/lib/utils";
 
 const UPCOMING_MODULES = [
@@ -55,9 +55,8 @@ async function DashboardContent() {
     redirect("/login?next=/dashboard");
   }
 
-  const { profile, error: profileError } = await getStudentProfileForUser(
-    user.id
-  );
+  const readiness = await getUnifiedCareerReadinessForUser(user.id);
+  const { profile, error: profileError } = readiness;
 
   return (
     <DashboardShell
@@ -97,6 +96,127 @@ async function DashboardContent() {
         >
           Unable to load profile: {profileError}
         </div>
+      )}
+
+      {profile && readiness.gapSummary && readiness.coverageMetrics && (
+        <section
+          aria-label="Unified Career Readiness"
+          className="mb-6 space-y-4"
+        >
+          {/* Next Best Action Callout */}
+          <Card className="border-emerald-brand/40 bg-sage-tint/40">
+            <CardHeader className="pb-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      variant={
+                        readiness.nextBestAction.urgency === "high"
+                          ? "active"
+                          : readiness.nextBestAction.urgency === "ready"
+                            ? "ready"
+                            : "upcoming"
+                      }
+                      dot
+                    >
+                      Next Best Action · {readiness.nextBestAction.category}
+                    </StatusBadge>
+                  </div>
+                  <CardTitle className="text-lg text-teal-deep">
+                    {readiness.nextBestAction.title}
+                  </CardTitle>
+                  <CardDescription className="text-teal-deep/80">
+                    {readiness.nextBestAction.reason}
+                  </CardDescription>
+                </div>
+                <Link
+                  href={readiness.nextBestAction.href}
+                  className={cn(
+                    buttonVariants({ variant: "default", size: "sm" }),
+                    "shrink-0 bg-teal-deep text-warm-sand hover:bg-emerald-brand hover:text-warm-sand"
+                  )}
+                >
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  {readiness.nextBestAction.ctaLabel}
+                  <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* Unified Readiness KPI Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="rounded-xl border border-border bg-card p-3.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Target Role
+              </p>
+              <p className="mt-1 truncate text-sm font-semibold text-teal-deep">
+                {readiness.careerTitle}
+              </p>
+              <Link
+                href="/dashboard/discovery"
+                className="mt-1 inline-block text-[11px] font-medium text-emerald-brand hover:underline"
+              >
+                Change role
+              </Link>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-3.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Assessed Readiness
+              </p>
+              <p className="mt-1 text-2xl font-bold text-teal-deep">
+                {readiness.hasAssessment
+                  ? `${readiness.gapSummary.demonstratedReadinessPct}%`
+                  : "—"}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {readiness.hasAssessment
+                  ? "Verified competencies"
+                  : "No assessment yet"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-3.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Assessment Coverage
+              </p>
+              <p className="mt-1 text-2xl font-bold text-teal-deep">
+                {readiness.coverageMetrics.assessmentCoveragePct}%
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {readiness.coverageMetrics.assessedSkillsCount} of{" "}
+                {readiness.coverageMetrics.totalRequiredSkillsCount} skills
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-3.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Priority Skill Gaps
+              </p>
+              <p className="mt-1 text-2xl font-bold text-teal-deep">
+                {readiness.gapSummary.priorityGaps.length}
+              </p>
+              <Link
+                href="/dashboard/gaps"
+                className="mt-0.5 inline-block text-[11px] font-medium text-emerald-brand hover:underline"
+              >
+                {readiness.gapSummary.priorityGaps.length > 0
+                  ? `Top: ${readiness.gapSummary.priorityGaps[0].skill}`
+                  : "View breakdown"}
+              </Link>
+            </div>
+            <div className="col-span-2 rounded-xl border border-border bg-card p-3.5 sm:col-span-1">
+              <p className="text-xs font-medium text-muted-foreground">
+                Roadmap Progress
+              </p>
+              <p className="mt-1 text-2xl font-bold text-teal-deep">
+                {readiness.roadmapProgress.completionPercentage}%
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {readiness.roadmapProgress.completedCount}/
+                {readiness.roadmapProgress.totalMilestones} milestones
+              </p>
+            </div>
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -69,6 +69,10 @@ export function SkillGapView({
     initialAnalysis ? true : null
   );
   const [isGenerating, setIsGenerating] = React.useState(false);
+  const [skillFilter, setSkillFilter] = React.useState<
+    "all" | "gaps" | "assessed" | "unassessed"
+  >("all");
+  const [selectedSkill, setSelectedSkill] = React.useState<string | null>(null);
   const [errorState, setErrorState] = React.useState<{
     message: string;
     retryable: boolean;
@@ -299,72 +303,179 @@ export function SkillGapView({
       {/* Required vs. Demonstrated Competency Visualization */}
       <Card className="border-border bg-card">
         <CardHeader className="border-b border-border/70">
-          <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
-            <BarChart3 className="size-4 text-emerald-brand" aria-hidden="true" />
-            Required vs. Demonstrated Competencies
-          </CardTitle>
-          <CardDescription>
-            Core competencies require an 80% target; secondary competencies
-            require 65%. Dashed bars indicate skills not yet covered in an
-            assessment.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3.5 pt-5">
-          {activeData.items.map((item: CompetencyGapItem) => {
-            const scoreWidth =
-              item.demonstratedScore !== null ? item.demonstratedScore : 0;
-
-            return (
-              <div key={item.skill} className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-teal-deep">
-                      {item.skill}
-                    </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
-                      {item.tier}
-                    </span>
-                    {item.selfReported && (
-                      <span className="text-[11px] text-muted-foreground">
-                        (Self-reported)
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {item.demonstratedScore !== null
-                        ? `${item.demonstratedScore}% / ${item.requiredTargetPct}% target`
-                        : `Unassessed (${item.requiredTargetPct}% target)`}
-                    </span>
-                    <StatusBadge variant={getBadgeVariant(item.classification)}>
-                      {item.classification}
-                    </StatusBadge>
-                  </div>
-                </div>
-
-                {/* Progress Track with Target Marker */}
-                <div className="relative h-3 w-full overflow-hidden rounded-full border border-border/70 bg-background">
-                  {item.demonstratedScore !== null ? (
-                    <div
-                      className={cn(
-                        "h-full transition-all duration-300",
-                        getBarColorClass(item.classification)
-                      )}
-                      style={{ width: `${scoreWidth}%` }}
-                    />
-                  ) : (
-                    <div className="h-full w-full border border-dashed border-muted-foreground/35 bg-muted/30" />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base text-teal-deep">
+                <BarChart3 className="size-4 text-emerald-brand" aria-hidden="true" />
+                Required vs. Demonstrated Competencies
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Core competencies require an 80% target; secondary competencies
+                require 65%. Dashed bars indicate unassessed skills (excluded from
+                readiness %). Click any skill for details.
+              </CardDescription>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Filter competencies"
+              className="flex flex-wrap gap-1.5"
+            >
+              {(
+                [
+                  { id: "all", label: `All (${activeData.items.length})` },
+                  {
+                    id: "gaps",
+                    label: `Priority Gaps (${activeData.developingCount + activeData.missingCount})`,
+                  },
+                  {
+                    id: "assessed",
+                    label: `Assessed (${activeData.items.length - activeData.unassessedCount})`,
+                  },
+                  {
+                    id: "unassessed",
+                    label: `Unassessed (${activeData.unassessedCount})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={skillFilter === tab.id}
+                  onClick={() => setSkillFilter(tab.id)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    skillFilter === tab.id
+                      ? "border-teal-deep bg-teal-deep text-warm-sand"
+                      : "border-border bg-background text-teal-deep hover:bg-sage-tint/60"
                   )}
-                  <div
-                    title={`Target: ${item.requiredTargetPct}%`}
-                    aria-hidden="true"
-                    className="absolute top-0 bottom-0 w-0.5 bg-teal-deep"
-                    style={{ left: `${item.requiredTargetPct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-emerald-brand" />
+              Proficient
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-amber-accent" />
+              Developing
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-destructive" />
+              Missing
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-4 rounded-sm border border-dashed border-muted-foreground/60 bg-muted/40" />
+              Unassessed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-0.5 bg-teal-deep" />
+              Target Benchmark
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 pt-5">
+          {activeData.items
+            .filter((item: CompetencyGapItem) => {
+              if (skillFilter === "gaps") {
+                return (
+                  item.classification === "Developing" ||
+                  item.classification === "Missing"
+                );
+              }
+              if (skillFilter === "assessed") {
+                return item.classification !== "Unassessed";
+              }
+              if (skillFilter === "unassessed") {
+                return item.classification === "Unassessed";
+              }
+              return true;
+            })
+            .map((item: CompetencyGapItem) => {
+              const scoreWidth =
+                item.demonstratedScore !== null ? item.demonstratedScore : 0;
+              const isSelected = selectedSkill === item.skill;
+
+              return (
+                <button
+                  key={item.skill}
+                  type="button"
+                  onClick={() =>
+                    setSelectedSkill(isSelected ? null : item.skill)
+                  }
+                  className={cn(
+                    "flex w-full flex-col gap-1.5 rounded-lg border p-2.5 text-left transition-colors",
+                    isSelected
+                      ? "border-emerald-brand bg-sage-tint/35"
+                      : "border-transparent hover:border-border hover:bg-background/60"
+                  )}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-teal-deep">
+                        {item.skill}
+                      </span>
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                        {item.tier}
+                      </span>
+                      {item.selfReported && (
+                        <span className="text-[11px] text-muted-foreground">
+                          (Self-reported)
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {item.demonstratedScore !== null
+                          ? `${item.demonstratedScore}% / ${item.requiredTargetPct}% target`
+                          : `Unassessed (${item.requiredTargetPct}% target)`}
+                      </span>
+                      <StatusBadge variant={getBadgeVariant(item.classification)}>
+                        {item.classification}
+                      </StatusBadge>
+                    </div>
+                  </div>
+
+                  {/* Progress Track with Target Marker */}
+                  <div className="relative h-3 w-full overflow-hidden rounded-full border border-border/70 bg-background">
+                    {item.demonstratedScore !== null ? (
+                      <div
+                        className={cn(
+                          "h-full transition-all duration-300",
+                          getBarColorClass(item.classification)
+                        )}
+                        style={{ width: `${scoreWidth}%` }}
+                      />
+                    ) : (
+                      <div className="h-full w-full border border-dashed border-muted-foreground/35 bg-muted/30" />
+                    )}
+                    <div
+                      title={`Target: ${item.requiredTargetPct}%`}
+                      aria-hidden="true"
+                      className="absolute top-0 bottom-0 w-0.5 bg-teal-deep"
+                      style={{ left: `${item.requiredTargetPct}%` }}
+                    />
+                  </div>
+
+                  {isSelected && (
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+                      <span>
+                        {item.demonstratedScore !== null
+                          ? `Assessed: ${item.demonstratedScore}% · Target: ${item.requiredTargetPct}% · Gap: ${item.gapPoints > 0 ? `${item.gapPoints} pts below target` : "Meets target"}`
+                          : `Not covered in latest assessment (${item.requiredTargetPct}% ${item.tier} target).`}
+                      </span>
+                      <span className="font-medium text-teal-deep">
+                        Priority: {item.priority.toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
         </CardContent>
       </Card>
 
