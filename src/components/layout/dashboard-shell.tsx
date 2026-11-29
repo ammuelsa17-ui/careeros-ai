@@ -102,7 +102,7 @@ export function DashboardShell({
   const renderNavLinks = (isCollapsed: boolean) => (
     <nav
       aria-label="Dashboard navigation"
-      className="flex flex-1 flex-col gap-1.5 px-3 py-4"
+      className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-4"
     >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
@@ -171,13 +171,13 @@ export function DashboardShell({
       <aside
         aria-label="Sidebar"
         className={cn(
-          "hidden md:flex md:flex-col md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground md:transition-[width] md:duration-200",
+          "hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:overflow-hidden md:border-r md:border-sidebar-border md:bg-sidebar md:text-sidebar-foreground md:transition-[width] md:duration-200",
           collapsed ? "md:w-[72px]" : "md:w-64"
         )}
       >
         <div
           className={cn(
-            "flex h-16 items-center border-b border-sidebar-border px-4",
+            "flex h-16 shrink-0 items-center border-b border-sidebar-border px-4",
             collapsed ? "justify-center" : "justify-between"
           )}
         >
@@ -200,7 +200,7 @@ export function DashboardShell({
 
         {renderNavLinks(collapsed)}
 
-        <div className="border-t border-sidebar-border p-3">
+        <div className="shrink-0 border-t border-sidebar-border p-3">
           <div className="flex flex-col gap-2">
             {!collapsed && userEmail && (
               <p
@@ -284,7 +284,7 @@ export function DashboardShell({
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-sidebar text-sidebar-foreground shadow-lg">
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-sidebar text-sidebar-foreground shadow-lg">
             <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
               <Link
                 href="/"
