@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -43,6 +44,11 @@ const NAV_ITEMS: NavItem[] = [
     label: "Skill Assessment",
     href: "/dashboard/assessment",
     icon: Sparkles,
+  },
+  {
+    label: "Skill Gap Analysis",
+    href: "/dashboard/gaps",
+    icon: BarChart3,
   },
   {
     label: "Career Roadmap",

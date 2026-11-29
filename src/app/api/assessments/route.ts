@@ -104,6 +104,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown career path." }, { status: 400 });
   }
 
+  const expectedQuestions = selectQuestionsForCareer(career, profile.skills, 8);
+  const expectedIds = new Set(expectedQuestions.map((q) => q.id));
+  const submittedIds = new Set(parsed.data.responses.map((r) => r.questionId));
+
+  if (
+    submittedIds.size !== expectedIds.size ||
+    !Array.from(expectedIds).every((id) => submittedIds.has(id))
+  ) {
+    return NextResponse.json(
+      {
+        error: `All ${expectedIds.size} assigned assessment questions must be answered before submission.`,
+      },
+      { status: 400 }
+    );
+  }
+
   let graded;
   try {
     graded = gradeAssessmentAttempt({
