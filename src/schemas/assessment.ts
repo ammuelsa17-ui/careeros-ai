@@ -19,7 +19,11 @@ export const submitAssessmentSchema = z.object({
   responses: z
     .array(assessmentResponseItemSchema)
     .min(1, "Answer at least one question before submitting.")
-    .max(20),
+    .max(20)
+    .refine(
+      (items) => new Set(items.map((item) => item.questionId)).size === items.length,
+      "Duplicate question IDs are not permitted."
+    ),
 });
 
 export type SubmitAssessmentInput = z.infer<typeof submitAssessmentSchema>;

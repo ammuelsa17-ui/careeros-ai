@@ -159,6 +159,12 @@ export function gradeAssessmentAttempt(params: {
     ASSESSMENT_QUESTION_BANK.map((q) => [q.id, q])
   );
   const reportedSet = new Set(params.selfReportedSkills.map(normalizeSkill));
+  const allowedCareerSkills = new Set(
+    [...params.career.coreSkills, ...params.career.secondarySkills].map(
+      normalizeSkill
+    )
+  );
+  const seenQuestionIds = new Set<string>();
 
   const gradedQuestions: GradedQuestionDetail[] = [];
   let totalWeight = 0;
@@ -170,8 +176,19 @@ export function gradeAssessmentAttempt(params: {
   >();
 
   for (const resp of params.responses) {
+    if (seenQuestionIds.has(resp.questionId)) {
+      throw new Error(`Duplicate questionId: ${resp.questionId}`);
+    }
     const q = questionById.get(resp.questionId);
-    if (!q) continue;
+    if (!q) {
+      throw new Error(`Invalid questionId: ${resp.questionId}`);
+    }
+    if (!allowedCareerSkills.has(normalizeSkill(q.skill))) {
+      throw new Error(
+        `Question ${resp.questionId} (${q.skill}) does not belong to ${params.career.id}`
+      );
+    }
+    seenQuestionIds.add(resp.questionId);
 
     const isCorrect = resp.selectedOptionIndex === q.correctOptionIndex;
     const weight = DIFFICULTY_WEIGHT[q.difficulty];

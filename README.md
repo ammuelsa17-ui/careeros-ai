@@ -133,6 +133,11 @@ supabase/
 
 ### Skill Assessment Verification (Stage 5)
 - **API Protection:** Unauthenticated `GET` and `POST` to `/api/assessments` both returned `401 Unauthorized`.
+- **Deterministic Grading & Sanitization:**
+  - `selectQuestionsForCareer()` verified to return `8` sanitized questions with `0` `correctOptionIndex` or `explanation` leaks.
+  - All-correct `full-stack-engineer` attempt scored `100%` (`Proficient`); all-incorrect scored `0%`.
+  - Difficulty-weighted mixed test (`ts-beg-1` weight `1.0` incorrect + `ts-adv-1` weight `2.0` correct) scored `67%` (`Developing`) for `TypeScript`.
+  - Duplicate, invalid, and cross-career tampered `questionId`s are rejected by Zod and `gradeAssessmentAttempt()`.
 - **Persistence & Reassessment:** Verified saving multiple assessment attempts (`full-stack-engineer` at `100%` and `data-scientist` at `50%`) and retrieving descending assessment history from `public.skill_assessments`.
 - **RLS Isolation:** Verified `User B` receives `0` rows when attempting to read or delete `User A`'s `skill_assessments` records.
 

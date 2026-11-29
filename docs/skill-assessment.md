@@ -5,6 +5,7 @@
 Defined in [src/lib/assessment-bank.ts](../src/lib/assessment-bank.ts), the question bank covers skills across all 10 technology career paths in [src/lib/career-paths.ts](../src/lib/career-paths.ts) with three difficulty tiers (`beginner`, `intermediate`, `advanced`) and three question formats (`conceptual`, `code-output`, `practical-scenario`).
 
 - **Answer Key Protection:** `correctOptionIndex` and `explanation` reside strictly on the server. `GET /api/assessments` returns sanitized questions (`SanitizedAssessmentQuestion`) without answer keys or explanations. Answer keys and explanations are only returned after deterministic server-side grading via `POST /api/assessments`.
+- **Submission Integrity:** Both `submitAssessmentSchema` ([src/schemas/assessment.ts](../src/schemas/assessment.ts)) and `gradeAssessmentAttempt()` reject duplicate `questionId`s, unknown `questionId`s, and out-of-career `questionId`s (`400 Bad Request`) so tampered payloads cannot inflate or manipulate scores.
 - **Adaptive Question Selection:** `selectQuestionsForCareer()` ([src/lib/assessment-engine.ts](../src/lib/assessment-engine.ts)) selects up to 8 questions aligned to the student's target career (`coreSkills` prioritized over `secondarySkills`), starting at `intermediate`/`advanced` for self-reported skills and `beginner`/`intermediate` for unclaiming skills.
 
 ## 2. Deterministic Grading & Competency Classification

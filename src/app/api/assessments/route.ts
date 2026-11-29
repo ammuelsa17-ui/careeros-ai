@@ -104,11 +104,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown career path." }, { status: 400 });
   }
 
-  const graded = gradeAssessmentAttempt({
-    career,
-    selfReportedSkills: profile.skills,
-    responses: parsed.data.responses,
-  });
+  let graded;
+  try {
+    graded = gradeAssessmentAttempt({
+      career,
+      selfReportedSkills: profile.skills,
+      responses: parsed.data.responses,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Invalid assessment submission.",
+      },
+      { status: 400 }
+    );
+  }
 
   const { assessment, error: saveError } = await saveSkillAssessmentForUser({
     userId: user.id,
