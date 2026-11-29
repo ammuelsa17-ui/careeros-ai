@@ -5,16 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Briefcase,
   ChevronLeft,
   ChevronRight,
   Compass,
-  FileCheck2,
+  Cpu,
   Home,
   LayoutDashboard,
   LogOut,
   Map,
   Menu,
+  MessageSquare,
   Sparkles,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,10 +59,24 @@ const NAV_ITEMS: NavItem[] = [
     icon: Map,
   },
   {
-    label: "Readiness Proof",
-    href: "/dashboard#proof",
-    icon: FileCheck2,
-    upcoming: true,
+    label: "Projects",
+    href: "/dashboard/project-recommendations",
+    icon: Briefcase,
+  },
+  {
+    label: "Progress",
+    href: "/dashboard/progress",
+    icon: TrendingUp,
+  },
+  {
+    label: "Digital Twin",
+    href: "/dashboard/digital-twin",
+    icon: Cpu,
+  },
+  {
+    label: "Interview Prep",
+    href: "/dashboard/interview",
+    icon: MessageSquare,
   },
 ];
 

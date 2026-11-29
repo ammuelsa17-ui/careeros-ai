@@ -5,6 +5,7 @@
 CareerOS AI is an adaptive career intelligence and development platform built for students (UnsaidTalks Hackathon). It guides students from scattered coursework, projects, and interests toward structured, evidence-backed career readiness.
 
 - **Live Production URL:** [https://careeros-ai-gold.vercel.app/](https://careeros-ai-gold.vercel.app/)
+- **Preview Deployment URL:** [https://careeros-ai-git-release-preview-tech-vista.vercel.app/](https://careeros-ai-git-release-preview-tech-vista.vercel.app/)
 - **Repository:** [https://github.com/ammuelsa17-ui/careeros-ai](https://github.com/ammuelsa17-ui/careeros-ai)
 
 ---
@@ -28,11 +29,11 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | 5 | Intelligent Skill Assessment (10-path question bank, deterministic grading & history) | Completed & Verified |
 | 6 | AI-Powered Skill Gap Analysis (deterministic priority engine, Gemini insights & caching) | Completed & Verified |
 | 7 | Personalised Adaptive Learning Roadmap (workload validation, verified resources, versioning & RLS) | Completed & Verified |
-| 8 | Practical project recommendations | Planned |
-| 9 | Progress tracking | Planned |
-| 10 | Career Digital Twin | Planned |
-| 11 | Interview preparation | Planned |
-| 12 | Final testing, documentation & submission | Planned |
+| 8 | Practical Project Recommendations (profile- & interest-driven projects, RLS) | Implemented & Verified |
+| 9 | Progress Tracking (deterministic roadmap milestone progress + AI next steps, RLS) | Implemented & Verified |
+| 10 | Career Digital Twin (profile-grounded skill & project twin, RLS) | Implemented & Verified |
+| 11 | Interview Preparation (authenticated mock interview generator, RLS) | Implemented & Verified |
+| 12 | Final testing, documentation & submission | In Progress |
 
 ---
 
@@ -106,7 +107,16 @@ supabase/
    ```
 
 3. **Apply the database migrations:**
-   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql), [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql), [supabase/migrations/003_skill_assessments.sql](supabase/migrations/003_skill_assessments.sql), [supabase/migrations/004_skill_gap_analyses.sql](supabase/migrations/004_skill_gap_analyses.sql), and [supabase/migrations/005_learning_roadmaps.sql](supabase/migrations/005_learning_roadmaps.sql) in your Supabase SQL Editor.
+   Run migrations `001` through `009` in order in your Supabase SQL Editor:
+   - [001_student_profiles.sql](supabase/migrations/001_student_profiles.sql)
+   - [002_career_discovery.sql](supabase/migrations/002_career_discovery.sql)
+   - [003_skill_assessments.sql](supabase/migrations/003_skill_assessments.sql)
+   - [004_skill_gap_analyses.sql](supabase/migrations/004_skill_gap_analyses.sql)
+   - [005_learning_roadmaps.sql](supabase/migrations/005_learning_roadmaps.sql)
+   - [006_project_recommendations.sql](supabase/migrations/006_project_recommendations.sql)
+   - [007_progress_tracking.sql](supabase/migrations/007_progress_tracking.sql)
+   - [008_digital_twin.sql](supabase/migrations/008_digital_twin.sql)
+   - [009_interview_preparation.sql](supabase/migrations/009_interview_preparation.sql)
 
 4. **Start the development server:**
 
@@ -185,7 +195,7 @@ supabase/
 ## AI Tools, APIs & Third-Party Services Disclosure
 
 - **AI Development Assistants Used:** Google Antigravity and ChatGPT were used for architecture planning, code generation, and documentation drafting.
-- **Runtime AI Models:** Google Gemini API (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` fallback) for Stage 4 Career Discovery explanations and next-action generation, validated with Zod.
+- **Runtime AI Models:** Google Gemini API (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` fallback) invoked server-side across Career Discovery, Skill Gap Analysis, Adaptive Roadmap, Project Recommendations, Progress Tracking, Digital Twin, and Interview Preparation, with structured JSON `responseSchema` and Zod validation.
 - **APIs & Third-Party Services:**
   - **Supabase** (`tzupqbcwbjtmesmqbzty`) — PostgreSQL database, Row Level Security, and Email/Password Authentication.
   - **Vercel** (`careeros-ai-gold.vercel.app`) — Production hosting and Git-triggered CI/CD.
