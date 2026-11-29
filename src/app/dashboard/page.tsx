@@ -298,8 +298,8 @@ async function DashboardContent() {
               <Link
                 href="/dashboard/digital-twin"
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                  buttonVariants({ variant: "default", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand hover:text-warm-sand"
                 )}
               >
                 View Twin
@@ -321,8 +321,8 @@ async function DashboardContent() {
               <Link
                 href="/dashboard/interview"
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                  buttonVariants({ variant: "default", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand hover:text-warm-sand"
                 )}
               >
                 Practice
@@ -344,8 +344,8 @@ async function DashboardContent() {
               <Link
                 href="/dashboard/project-recommendations"
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                  buttonVariants({ variant: "default", size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand hover:text-warm-sand"
                 )}
               >
                 View Recommendations

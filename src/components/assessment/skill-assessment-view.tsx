@@ -247,7 +247,15 @@ export function SkillAssessmentView({
                       </CardTitle>
                       <CardDescription>
                         Completed{" "}
-                        {new Date(activeResult.createdAt).toLocaleString()}
+                        {new Date(activeResult.createdAt).toLocaleString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          timeZone: "UTC",
+                        })}{" "}
+                        UTC
                       </CardDescription>
                     </div>
                     <Button
@@ -630,7 +638,15 @@ export function SkillAssessmentView({
                         </StatusBadge>
                       </div>
                       <span className="text-[11px] text-muted-foreground">
-                        {new Date(item.createdAt).toLocaleString()}
+                        {new Date(item.createdAt).toLocaleString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          timeZone: "UTC",
+                        })}{" "}
+                        UTC
                       </span>
                     </button>
                   );
