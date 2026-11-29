@@ -2,57 +2,166 @@
 
 **From Career Confusion to Career Readiness.**
 
-AI-powered adaptive career intelligence and development platform for students, built for the UnsaidTalks hackathon.
+CareerOS AI is an adaptive career intelligence and development platform built for students (UnsaidTalks Hackathon). It guides students from scattered coursework, projects, and interests toward structured, evidence-backed career readiness.
 
-## Tech Stack
+- **Live Production URL:** [https://careeros-ai-gold.vercel.app/](https://careeros-ai-gold.vercel.app/)
+- **Repository:** [https://github.com/ammuelsa17-ui/careeros-ai](https://github.com/ammuelsa17-ui/careeros-ai)
 
-- **Framework:** Next.js (App Router) with TypeScript (strict mode)
-- **Styling & UI:** Tailwind CSS v4, shadcn/ui, Lucide Icons, `next-themes`
-- **Validation:** Zod
+---
+
+## Problem Statement & Solution
+
+- **Problem:** Students often struggle with career confusion—having fragmented skills, academic coursework, and side projects without a clear way to measure readiness against real industry roles or prioritize what to learn next.
+- **Solution:** CareerOS AI provides a unified career workspace that captures a student's academic baseline, skills, interests, weekly learning commitment, and target career direction, then progressively builds toward AI-powered skill gap analysis, adaptive roadmaps, and a Career Digital Twin.
+- **Target Audience:** University students, bootcamp learners, and early-career builders preparing for technical and product roles.
+
+---
+
+## Implementation Status (Sequential Roadmap)
+
+| Stage | Module | Status |
+| :--- | :--- | :--- |
+| 1 | Project initialization | Completed & Verified |
+| 2 | Premium UI/UX (Emerald Intelligence theme, landing & dashboard shell) | Completed & Verified |
+| 3 | Authentication, PostgreSQL database, RLS & 3-step student onboarding | Completed & Verified (test-account flow; see public signup blocker below) |
+| 4 | Career discovery | Planned |
+| 5 | Skill assessment | Planned |
+| 6 | AI-powered skill gap analysis | Planned |
+| 7 | Personalised adaptive learning roadmap | Planned |
+| 8 | Practical project recommendations | Planned |
+| 9 | Progress tracking | Planned |
+| 10 | Career Digital Twin | Planned |
+| 11 | Interview preparation | Planned |
+| 12 | Final testing, documentation & submission | Planned |
+
+---
+
+## Architecture & Technologies
+
+Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md).
+
+- **Framework:** Next.js `16.4.6` (App Router, Turbopack, Server Components & Server Actions) with TypeScript (`strict: true`)
+- **Styling & UI:** Tailwind CSS v4, shadcn/ui (`base-nova`), Lucide Icons (`lucide-react`), `Plus Jakarta Sans` typography, single Emerald Intelligence palette (`#123F3A`, `#267D68`, `#DDE9DF`, `#F3EFE5`, `#D5A14A`)
+- **Validation:** Zod (`zod`) for client and server-side form/auth validation
+- **Database & Auth:** Supabase PostgreSQL + Supabase Auth (`@supabase/supabase-js`, `@supabase/ssr`) with Row Level Security (RLS)
+- **Hosting:** Vercel (`https://careeros-ai-gold.vercel.app/`)
+
+---
 
 ## Project Structure
 
 ```text
 src/
-├── app/            # Next.js App Router pages and layouts
-├── components/     # Reusable UI, layout, and provider components
-│   ├── layout/
-│   ├── providers/
-│   └── ui/         # shadcn/ui components
-├── lib/            # Shared utilities and helpers
-├── schemas/        # Zod validation schemas
-├── services/       # Domain and external service layers
-│   ├── ai/
-│   └── db/
-└── types/          # Shared TypeScript definitions
+├── app/
+│   ├── dashboard/          # Protected Career Workspace (profile summary / empty state)
+│   ├── login/              # Email/password sign-in route
+│   ├── onboarding/         # Protected 3-step onboarding wizard
+│   ├── signup/             # Email/password registration route
+│   ├── globals.css         # Emerald Intelligence theme tokens
+│   ├── layout.tsx          # Root layout with Plus Jakarta Sans
+│   └── page.tsx            # Public landing page with Career Journey SVG visual
+├── components/
+│   ├── auth/               # Shared login/signup form
+│   ├── landing/            # CareerJourneyVisual SVG/CSS component
+│   ├── layout/             # Collapsible DashboardShell + mobile drawer
+│   ├── onboarding/         # 3-step OnboardingWizard
+│   └── ui/                 # Reusable Button, Input, Card, StatusBadge
+├── lib/                    # Shared utilities (cn)
+├── schemas/                # Zod schemas (auth.ts, profile.ts)
+├── services/db/            # Supabase SSR/browser clients, auth & profile actions
+├── types/                  # TypeScript interfaces (profile.ts)
+└── proxy.ts                # Next.js 16 session refresh & route protection
+docs/
+└── architecture.md         # System architecture, RLS, and SMTP evaluation
+supabase/
+└── migrations/
+    └── 001_student_profiles.sql
 ```
 
-## Local Setup
+---
 
-1. Install dependencies:
+## Local Setup & Environment Variables
+
+1. **Install dependencies:**
 
    ```bash
    npm install
    ```
 
-2. Create your local environment file from `.env.example`:
+2. **Create `.env.local` from `.env.example`:**
 
    ```bash
    cp .env.example .env.local
    ```
 
-3. Start the development server:
+   Configure the following variables (never commit `.env.local` or secrets):
+
+   ```env
+   NEXT_PUBLIC_APP_NAME="CareerOS AI"
+   NEXT_PUBLIC_APP_URL="http://localhost:3000"
+   NEXT_PUBLIC_SUPABASE_URL="your-supabase-project-url"
+   NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
+   AI_API_KEY=""
+   ```
+
+3. **Apply the database migration:**
+   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql) in your Supabase SQL Editor.
+
+4. **Start the development server:**
 
    ```bash
    npm run dev
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+---
 
-## Available Scripts
+## Testing Procedures & Actual Results
 
-- `npm run dev` — Start the Next.js development server
-- `npm run build` — Create an optimized production build
-- `npm run start` — Start the production server
-- `npm run lint` — Run ESLint checks
-- `npx tsc --noEmit` — Run TypeScript type checking
+### Automated Checks (Stage 3)
+- `npm run lint` — Passed (exit code `0`)
+- `npx tsc --noEmit` — Passed (exit code `0`)
+- `npm run build` — Passed (exit code `0`)
+
+### Database & RLS Isolation Verification
+- Verified unauthenticated reads on `public.student_profiles` are denied (`permission denied for table student_profiles`).
+- Verified authenticated `User A` can upsert and read their own `student_profiles` row.
+- Verified authenticated `User B` receives `0` rows when attempting to read or update `User A`'s profile (enforced by `auth.uid() = user_id` RLS policies).
+
+### Live Production Verification (`https://careeros-ai-gold.vercel.app/`)
+- **Route Protection:** Visiting `/dashboard` unauthenticated redirects to `/login?next=%2Fdashboard`.
+- **Test-Account Auth & Onboarding:** Signed in with an existing auto-confirmed Stage 3 test user (`stage3-user-a@example.com`), completed the 3-step onboarding form, and verified profile persistence on `/dashboard` across page reloads with `0` console errors and `0` HTTP `>= 400` errors.
+- **Note:** Public self-signup email confirmation is currently blocked by the external Supabase Free plan rate limit (see below); test-account authentication is distinct from verified public self-signup.
+
+---
+
+## Known Limitations & External Blockers
+
+### Email Rate Limit Exceeded on Public Signup
+- **Timestamp Observed:** `2026-11-29 13:24 IST`
+- **Symptom:** Manual signup attempts on production displayed:
+  - `"For security purposes, you can only request this after 9 seconds."`
+  - `"Account created. Check your email to confirm your address."`
+  - `"Email rate limit exceeded."`
+- **Root Cause:** Supabase Free plan's default built-in email service is limited to **2 emails per hour** (plus a short per-request cooldown).
+- **Steps to Reproduce:**
+  1. Open `https://careeros-ai-gold.vercel.app/signup`.
+  2. Submit new email/password registrations more than twice within an hour.
+  3. Supabase Auth returns `Email rate limit exceeded`.
+- **Mitigation & Next Step:** Email confirmation is intentionally kept enabled for public users to preserve security. To support unrestricted public signup and email confirmation in production, we propose configuring a **custom SMTP provider** (such as Resend or Brevo) in Supabase Auth settings in a follow-up step.
+
+---
+
+## AI Tools, APIs & Third-Party Services Disclosure
+
+- **AI Development Assistants Used:** Google Antigravity and ChatGPT were used for architecture planning, code generation, and documentation drafting.
+- **Runtime AI Models:** None integrated yet (planned starting in Stage 4).
+- **APIs & Third-Party Services:**
+  - **Supabase** (`tzupqbcwbjtmesmqbzty`) — PostgreSQL database, Row Level Security, and Email/Password Authentication.
+  - **Vercel** (`careeros-ai-gold.vercel.app`) — Production hosting and Git-triggered CI/CD.
+  - **Google Fonts** — `Plus Jakarta Sans` font delivery via `next/font/google`.
+
+---
+
+## Working Demonstration Video
+
+- **Google Drive Demo Link:** *Pending recording — will be added after final Stage 12 verification.*

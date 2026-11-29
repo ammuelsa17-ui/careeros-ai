@@ -709,6 +709,7 @@ export function OnboardingWizard({ initialProfile }: OnboardingWizardProps) {
 
             {step < 3 ? (
               <Button
+                key="next-btn"
                 type="button"
                 size="lg"
                 onClick={handleNext}
@@ -719,6 +720,7 @@ export function OnboardingWizard({ initialProfile }: OnboardingWizardProps) {
               </Button>
             ) : (
               <Button
+                key="submit-btn"
                 type="submit"
                 size="lg"
                 disabled={isPending}
