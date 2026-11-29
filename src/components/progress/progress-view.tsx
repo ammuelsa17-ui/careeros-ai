@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { calculateRoadmapProgress } from "@/lib/progress-engine";
+import { computeConnectedInputSignature } from "@/lib/digital-twin-engine";
 import type { ProgressSummary } from "@/schemas/progress";
 import { generateProgressTracking } from "@/services/ai/gemini-progress-tracking";
 import {
@@ -55,6 +56,12 @@ export async function ProgressView() {
 
   const latestRoadmap = roadmaps[0] ?? null;
   const deterministic = calculateRoadmapProgress(latestRoadmap);
+  const currentSignature = computeConnectedInputSignature({
+    careerId: latestRoadmap?.careerId ?? null,
+    completedCount: deterministic.completedCount,
+    totalMilestones: deterministic.totalMilestones,
+    milestonesCompleted: deterministic.milestonesCompleted,
+  });
 
   const supabase = await createClient();
   const { data: existing, error: fetchError } = await supabase
@@ -74,13 +81,13 @@ export async function ProgressView() {
   let progress: ProgressSummary | null = existing?.progress ?? null;
   let modelUsed = existing?.model_used ?? "";
 
-  if (!progress) {
+  if (!progress || progress.inputSignature !== currentSignature) {
     try {
       const generated = await generateProgressTracking({
         profile,
         roadmap: latestRoadmap,
       });
-      progress = generated.progress;
+      progress = { ...generated.progress, inputSignature: currentSignature };
       modelUsed = generated.modelUsed;
 
       const { error: upsertError } = await supabase

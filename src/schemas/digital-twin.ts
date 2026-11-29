@@ -22,4 +22,9 @@ export const digitalTwinAiResponseSchema = z.object({
   projects: z.array(z.string().trim().min(1)),
 });
 
-export type DigitalTwinData = z.infer<typeof digitalTwinAiResponseSchema>;
+export interface DigitalTwinData {
+  summary: string;
+  skills: string[];
+  projects: string[];
+  inputSignature?: string;
+}

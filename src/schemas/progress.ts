@@ -24,4 +24,5 @@ export interface ProgressSummary {
   completedCount: number;
   totalMilestones: number;
   completionPercentage: number;
+  inputSignature?: string;
 }

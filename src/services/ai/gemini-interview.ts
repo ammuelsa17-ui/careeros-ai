@@ -6,20 +6,45 @@ import {
 import { callGeminiStructured } from "@/services/ai/gemini-client";
 import type { StudentProfile } from "@/types/profile";
 
-function buildPrompt({ profile }: { profile: StudentProfile }): string {
+function buildPrompt({
+  profile,
+  targetRole,
+  targetCompany,
+  priorityGapSkills,
+  unassessedSkills,
+}: {
+  profile: StudentProfile;
+  targetRole?: string;
+  targetCompany?: string;
+  priorityGapSkills?: string[];
+  unassessedSkills?: string[];
+}): string {
+  const roleLabel = targetRole?.trim() || profile.targetCareer;
+  const companyLine = targetCompany?.trim()
+    ? `Target company context (user-specified): ${targetCompany.trim()}`
+    : "Target company: General industry preparation (no specific company specified)";
+
   return [
-    "You are an AI interview coach. Generate a targeted mock interview for the student based on their target career, education, and current skills.",
-    `Target career: ${profile.targetCareer}`,
+    "You are CareerOS AI's Placement Readiness coach. Generate structured interview & placement preparation guidance.",
+    "STRICT HONESTY RULES:",
+    "- Do NOT claim verified internal company recruitment requirements, placement probabilities, partnerships, or human mentorship.",
+    "- Frame recruitmentStages as general industry interview stage preparation guidance.",
+    `Target role: ${roleLabel}`,
+    companyLine,
     `Education: ${profile.education} (${profile.academicYear})`,
-    `Skills: ${profile.skills.join(", ") || "None specified"}`,
-    `Interests: ${profile.interests.join(", ") || "None specified"}`,
-    "Generate 5-8 realistic technical and behavioral interview questions.",
-    'Return valid JSON matching: { "title": string, "questions": string[] }.',
+    `Verified/reported skills: ${profile.skills.join(", ") || "None specified"}`,
+    `Priority skill gaps to reinforce: ${priorityGapSkills?.join(", ") || "None"}`,
+    `Unassessed skills (not yet verified): ${unassessedSkills?.join(", ") || "None"}`,
+    "Return JSON with: title (string), recruitmentStages (3-4 general stage prep bullets), technicalQuestions (4-5 role-relevant questions), behavioralQuestions (3-4 STAR-style questions), preparationStrategies (3-4 actionable strategies).",
   ].join("\n");
 }
 
 export async function generateInterview(params: {
   profile: StudentProfile;
+  targetRole?: string;
+  targetCompany?: string;
+  priorityGapSkills?: string[];
+  unassessedSkills?: string[];
 }): Promise<{ interview: InterviewData; modelUsed: string }> {
   const prompt = buildPrompt(params);
   const { data, modelUsed } = await callGeminiStructured({

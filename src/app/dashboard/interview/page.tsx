@@ -5,12 +5,23 @@ import { ArrowRight } from "lucide-react";
 import { InterviewView } from "@/components/interview-view";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { buttonVariants } from "@/components/ui/button";
+import { computeConnectedInputSignature } from "@/lib/digital-twin-engine";
+import type { PersistedInterviewPayload } from "@/schemas/interview";
 import { generateInterview } from "@/services/ai/gemini-interview";
-import {
-  getAuthenticatedUser,
-  getStudentProfileForUser,
-} from "@/services/db/profiles";
+import { getAuthenticatedUser } from "@/services/db/profiles";
+import { getUnifiedCareerReadinessForUser } from "@/services/db/readiness";
 import { createClient } from "@/services/db/supabase/server";
+
+function normalizeStoredInterview(
+  raw: PersistedInterviewPayload | string[] | null
+): PersistedInterviewPayload | null {
+  if (!raw) return null;
+  if (Array.isArray(raw)) {
+    return null; // Force upgrade from legacy string[] format
+  }
+  if (!Array.isArray(raw.technicalQuestions)) return null;
+  return raw;
+}
 
 async function InterviewContent() {
   const user = await getAuthenticatedUser();
@@ -18,34 +29,35 @@ async function InterviewContent() {
     redirect("/login?next=/dashboard/interview");
   }
 
-  const { profile, error: profileError } = await getStudentProfileForUser(user.id);
-  if (profileError) {
+  const readiness = await getUnifiedCareerReadinessForUser(user.id);
+  if (readiness.error) {
     return (
       <DashboardShell
-        title="Interview Preparation"
-        subtitle="Personalised mock interview questions tailored to your target career."
+        title="Placement Readiness Center"
+        subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
         userEmail={user.email}
       >
         <div
           role="alert"
           className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
         >
-          Unable to load your profile: {profileError}
+          Unable to load your profile: {readiness.error}
         </div>
       </DashboardShell>
     );
   }
 
-  if (!profile) {
+  if (!readiness.profile) {
     return (
       <DashboardShell
-        title="Interview Preparation"
-        subtitle="Personalised mock interview questions tailored to your target career."
+        title="Placement Readiness Center"
+        subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
         userEmail={user.email}
       >
         <div className="rounded-xl border border-border bg-card p-6 space-y-4">
           <p className="text-sm text-muted-foreground">
-            Complete your student onboarding profile to generate personalised interview preparation.
+            Complete your student onboarding profile to unlock placement
+            readiness preparation.
           </p>
           <Link href="/onboarding" className={buttonVariants({ size: "sm" })}>
             Complete Onboarding
@@ -56,6 +68,13 @@ async function InterviewContent() {
     );
   }
 
+  const priorityGapSkills = (readiness.gapSummary?.priorityGaps ?? []).map(
+    (g) => g.skill
+  );
+  const unassessedSkills = (readiness.gapSummary?.unassessedSkills ?? []).map(
+    (u) => u.skill
+  );
+
   const supabase = await createClient();
   const { data: existing, error: fetchError } = await supabase
     .from("interview_preparation")
@@ -63,40 +82,69 @@ async function InterviewContent() {
     .eq("user_id", user.id)
     .maybeSingle<{
       title: string;
-      questions: string[];
+      questions: PersistedInterviewPayload | string[];
       model_used: string;
     }>();
 
   if (fetchError) {
     return (
       <DashboardShell
-        title="Interview Preparation"
-        subtitle="Personalised mock interview questions tailored to your target career."
+        title="Placement Readiness Center"
+        subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
         userEmail={user.email}
       >
         <div
           role="alert"
           className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
         >
-          Unable to load interview preparation: {fetchError.message}
+          Unable to load placement preparation: {fetchError.message}
         </div>
       </DashboardShell>
     );
   }
 
-  let interviewTitle = existing?.title ?? null;
-  let interviewQuestions = existing?.questions ?? null;
+  let title = existing?.title ?? `${readiness.careerTitle} Placement Prep`;
+  let payload = normalizeStoredInterview(existing?.questions ?? null);
+  let modelUsed = existing?.model_used ?? "";
 
-  if (!existing) {
+  const targetCompany = payload?.targetCompany ?? "";
+  const targetRole = payload?.targetRole ?? readiness.careerTitle;
+  const currentSignature = computeConnectedInputSignature({
+    careerId: readiness.careerId,
+    targetRole,
+    targetCompany,
+    priorityGapSkills,
+    unassessedSkills,
+  });
+
+  if (!payload || payload.inputSignature !== currentSignature) {
     try {
-      const { interview, modelUsed } = await generateInterview({ profile });
+      const generated = await generateInterview({
+        profile: readiness.profile,
+        targetRole,
+        targetCompany,
+        priorityGapSkills,
+        unassessedSkills,
+      });
+      title = generated.interview.title;
+      modelUsed = generated.modelUsed;
+      payload = {
+        targetCompany,
+        targetRole,
+        inputSignature: currentSignature,
+        recruitmentStages: generated.interview.recruitmentStages,
+        technicalQuestions: generated.interview.technicalQuestions,
+        behavioralQuestions: generated.interview.behavioralQuestions,
+        preparationStrategies: generated.interview.preparationStrategies,
+      };
+
       const { error: upsertError } = await supabase
         .from("interview_preparation")
         .upsert(
           {
             user_id: user.id,
-            title: interview.title,
-            questions: interview.questions,
+            title,
+            questions: payload,
             model_used: modelUsed,
             updated_at: new Date().toISOString(),
           },
@@ -106,53 +154,56 @@ async function InterviewContent() {
       if (upsertError) {
         return (
           <DashboardShell
-            title="Interview Preparation"
-            subtitle="Personalised mock interview questions tailored to your target career."
+            title="Placement Readiness Center"
+            subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
             userEmail={user.email}
           >
             <div
               role="alert"
               className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
             >
-              Unable to save interview preparation: {upsertError.message}
+              Unable to save placement preparation: {upsertError.message}
             </div>
           </DashboardShell>
         );
       }
-
-      interviewTitle = interview.title;
-      interviewQuestions = interview.questions;
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to generate interview preparation.";
-      return (
-        <DashboardShell
-          title="Interview Preparation"
-          subtitle="Personalised mock interview questions tailored to your target career."
-          userEmail={user.email}
-        >
-          <div
-            role="alert"
-            className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+      if (!payload) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Unable to generate placement preparation.";
+        return (
+          <DashboardShell
+            title="Placement Readiness Center"
+            subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
+            userEmail={user.email}
           >
-            {message}
-          </div>
-        </DashboardShell>
-      );
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            >
+              {message}
+            </div>
+          </DashboardShell>
+        );
+      }
     }
   }
 
   return (
     <DashboardShell
-      title="Interview Preparation"
-      subtitle="Personalised mock interview questions tailored to your target career."
+      title="Placement Readiness Center"
+      subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
       userEmail={user.email}
     >
       <InterviewView
-        title={interviewTitle ?? "Interview Preparation"}
-        questions={interviewQuestions ?? []}
+        initialTitle={title}
+        initialPayload={payload}
+        initialModelUsed={modelUsed}
+        defaultRole={readiness.careerTitle}
+        unassessedSkills={unassessedSkills}
+        priorityGapSkills={priorityGapSkills}
       />
     </DashboardShell>
   );

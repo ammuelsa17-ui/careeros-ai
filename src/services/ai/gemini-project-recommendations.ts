@@ -9,25 +9,32 @@ import type { StudentProfile } from "@/types/profile";
 function buildPrompt({
   profile,
   interests,
+  careerTitle,
+  priorityGapSkills,
 }: {
   profile: StudentProfile;
   interests: string[];
+  careerTitle?: string;
+  priorityGapSkills?: string[];
 }): string {
   return [
-    "You are an expert career advisor. Generate a personalised list of project recommendations for a student.",
-    "Provide 3-5 project ideas that align with the student's education, skills, interests, target career, and weekly learning capacity.",
-    `Target career: ${profile.targetCareer}`,
+    "You are an expert career advisor. Generate 3-4 practical portfolio project recommendations for a student.",
+    "Connect each project directly to the student's actual priority skill gaps, target role, interests, and weekly learning capacity.",
+    `Target role: ${careerTitle ?? profile.targetCareer}`,
+    `Priority skill gaps to close: ${priorityGapSkills?.join(", ") || "None identified yet"}`,
     `Education: ${profile.education} (${profile.academicYear})`,
     `Weekly learning hours: ${profile.weeklyLearningHours}`,
-    `Skills: ${profile.skills.join(", ") || "None specified"}`,
+    `Current skills: ${profile.skills.join(", ") || "None specified"}`,
     `Interests: ${interests.join(", ") || "None specified"}`,
-    "Return JSON matching: { projects: [{ projectTitle, description, estimatedHours, relevanceScore }] }.",
+    "For each project include: projectTitle, description, targetSkillGaps (skills from gaps/role), prerequisites (2-3 items), milestones (3 implementation steps), deliverables (2-3 concrete outputs), portfolioRelevance (1 sentence on why it helps for the target role), estimatedHours, relevanceScore (0-100).",
   ].join("\n");
 }
 
 export async function generateProjectRecommendations(params: {
   profile: StudentProfile;
   interests: string[];
+  careerTitle?: string;
+  priorityGapSkills?: string[];
 }): Promise<{ projects: ProjectRecommendationItem[]; modelUsed: string }> {
   const prompt = buildPrompt(params);
   const { data, modelUsed } = await callGeminiStructured({

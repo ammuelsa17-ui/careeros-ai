@@ -29,10 +29,10 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | 5 | Intelligent Skill Assessment (10-path question bank, deterministic grading & history) | Completed & Verified |
 | 6 | AI-Powered Skill Gap Analysis (deterministic priority engine, Gemini insights & caching) | Completed & Verified |
 | 7 | Personalised Adaptive Learning Roadmap (workload validation, verified resources, versioning & RLS) | Completed & Verified |
-| 8 | Practical Project Recommendations (profile- & interest-driven projects, RLS) | Implemented & Verified |
-| 9 | Progress Tracking (deterministic roadmap milestone progress + AI next steps, RLS) | Implemented & Verified |
-| 10 | Career Digital Twin (profile-grounded skill & project twin, RLS) | Implemented & Verified |
-| 11 | Interview Preparation (authenticated mock interview generator, RLS) | Implemented & Verified |
+| 8 | Practical Project Recommendations (gap-aligned projects, prerequisites, milestones, deliverables, RLS) | Implemented & Verified |
+| 9 | Progress Tracking (deterministic roadmap milestone progress + signature-synced AI next steps, RLS) | Implemented & Verified |
+| 10 | Career Digital Twin (verified-vs-target baseline, explainable what-if scenarios, signature-synced AI, RLS) | Implemented & Verified |
+| 11 | Placement Readiness Center (role/company prep, recruitment stages, technical/behavioral Q&A, RLS) | Implemented & Verified |
 | 12 | Final testing, documentation & submission | Completed & Verified |
 
 ---

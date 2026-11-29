@@ -216,6 +216,53 @@ async function DashboardContent() {
               </p>
             </div>
           </div>
+          {/* 4-Step CareerOS AI Placement Journey */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                step: "1",
+                title: "Discover Your Potential",
+                desc: "Explore 10 curated career tracks",
+                href: "/dashboard/discovery",
+              },
+              {
+                step: "2",
+                title: "Evaluate Your Readiness",
+                desc: "Verify skills & inspect gaps",
+                href: "/dashboard/assessment",
+              },
+              {
+                step: "3",
+                title: "Build Your Strategy",
+                desc: "Follow adaptive roadmap & projects",
+                href: "/dashboard/roadmap",
+              },
+              {
+                step: "4",
+                title: "Prepare for Opportunities",
+                desc: "Digital Twin & Placement Center",
+                href: "/dashboard/interview",
+              },
+            ].map((item) => (
+              <Link
+                key={item.step}
+                href={item.href}
+                className="group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-emerald-brand/50 hover:bg-sage-tint/25"
+              >
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-deep text-xs font-bold text-warm-sand">
+                  {item.step}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-teal-deep group-hover:text-emerald-brand">
+                    {item.title}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {item.desc}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 
