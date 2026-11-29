@@ -12,8 +12,8 @@ async function ProgressPageContent() {
 
   return (
     <DashboardShell
-      title="Progress Tracking"
-      subtitle="Verified roadmap milestone completion and AI-guided next steps."
+      title="Career Growth Analytics"
+      subtitle="Verified assessment trends, competency growth, milestone execution, and weekly study plan."
       userEmail={user.email}
     >
       <ProgressView />
