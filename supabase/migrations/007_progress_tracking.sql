@@ -21,3 +21,5 @@ CREATE POLICY "Allow upsert own progress" ON progress_tracking
 -- Policy: users can update their own progress
 CREATE POLICY "Allow update own progress" ON progress_tracking
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.progress_tracking TO authenticated;

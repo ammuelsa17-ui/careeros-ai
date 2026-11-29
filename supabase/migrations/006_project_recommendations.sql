@@ -21,3 +21,5 @@ CREATE POLICY "Allow upsert own project recommendations" ON project_recommendati
 -- Policy: users can update their own recommendations
 CREATE POLICY "Allow update own project recommendations" ON project_recommendations
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.project_recommendations TO authenticated;

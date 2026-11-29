@@ -382,7 +382,7 @@ async function DashboardContent() {
   </CardHeader>
 </Card>
 
-/* Upcoming Workspace Modules */
+{/* Upcoming Workspace Modules */}
         <Card className="lg:col-span-5 border-border bg-card">
           <CardHeader>
             <div className="flex items-center justify-between">

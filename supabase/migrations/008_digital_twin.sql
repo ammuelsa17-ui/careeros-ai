@@ -21,3 +21,5 @@ CREATE POLICY "Allow upsert own digital twin" ON digital_twin
 -- Policy: users can update their own twin
 CREATE POLICY "Allow update own digital twin" ON digital_twin
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.digital_twin TO authenticated;
