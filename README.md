@@ -23,8 +23,8 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | :--- | :--- | :--- |
 | 1 | Project initialization | Completed & Verified |
 | 2 | Premium UI/UX (Emerald Intelligence theme, landing & dashboard shell) | Completed & Verified |
-| 3 | Authentication, PostgreSQL database, RLS & 3-step student onboarding | Completed & Verified (test-account flow; see public signup blocker below) |
-| 4 | Career discovery | Planned |
+| 3 | Authentication, database & 3-step student onboarding | Completed & Verified (test-account flow; see public signup blocker below) |
+| 4 | Intelligent Career Discovery (10-path framework, Gemini API, comparison & caching) | Completed & Verified |
 | 5 | Skill assessment | Planned |
 | 6 | AI-powered skill gap analysis | Planned |
 | 7 | Personalised adaptive learning roadmap | Planned |
@@ -38,11 +38,12 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 
 ## Architecture & Technologies
 
-Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md).
+Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md). Stage 4's 10-path competency framework, 55/30/15 compatibility heuristic, and Gemini integration are documented in [docs/career-discovery.md](docs/career-discovery.md).
 
 - **Framework:** Next.js `16.4.6` (App Router, Turbopack, Server Components & Server Actions) with TypeScript (`strict: true`)
 - **Styling & UI:** Tailwind CSS v4, shadcn/ui (`base-nova`), Lucide Icons (`lucide-react`), `Plus Jakarta Sans` typography, single Emerald Intelligence palette (`#123F3A`, `#267D68`, `#DDE9DF`, `#F3EFE5`, `#D5A14A`)
-- **Validation:** Zod (`zod`) for client and server-side form/auth validation
+- **Validation:** Zod (`zod`) for client, server, and AI output validation
+- **AI:** Google Gemini API (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` fallback) invoked server-side via `/api/career-discovery`
 - **Database & Auth:** Supabase PostgreSQL + Supabase Auth (`@supabase/supabase-js`, `@supabase/ssr`) with Row Level Security (RLS)
 - **Hosting:** Vercel (`https://careeros-ai-gold.vercel.app/`)
 
@@ -101,11 +102,11 @@ supabase/
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
    NEXT_PUBLIC_SUPABASE_URL="your-supabase-project-url"
    NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
-   AI_API_KEY=""
+   GEMINI_API_KEY="your-gemini-api-key"
    ```
 
-3. **Apply the database migration:**
-   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql) in your Supabase SQL Editor.
+3. **Apply the database migrations:**
+   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql) and [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql) in your Supabase SQL Editor.
 
 4. **Start the development server:**
 
@@ -117,10 +118,18 @@ supabase/
 
 ## Testing Procedures & Actual Results
 
-### Automated Checks (Stage 3)
+### Automated Checks (Stage 4)
 - `npm run lint` — Passed (exit code `0`)
 - `npx tsc --noEmit` — Passed (exit code `0`)
 - `npm run build` — Passed (exit code `0`)
+
+### Career Discovery & Two-Profile Verification (Stage 4)
+- **Compatibility Formula:** Custom deterministic `55/30/15` heuristic (Skills `55` + Interests `30` + Aspiration `15`); not a scientifically validated career assessment (see [docs/career-discovery.md](docs/career-discovery.md)).
+- **API Protection:** Unauthenticated `GET /api/career-discovery` returned `401 Unauthorized`.
+- **Two Distinct Student Profiles (Live Gemini API):**
+  - *Profile A* (`TypeScript`, `React`, `SQL`, `Git`, target `Full-Stack Software Engineer`) -> `full-stack-engineer`, `frontend-engineer`, `backend-engineer`.
+  - *Profile B* (`Python`, `Statistics`, `Pandas`, `Excel`, target `Undecided / Exploring`) -> `data-scientist`, `ai-ml-engineer`, `data-analyst`.
+- **RLS Isolation:** Verified `User B` receives `0` rows when querying `User A`'s `public.career_discoveries` record.
 
 ### Database & RLS Isolation Verification
 - Verified unauthenticated reads on `public.student_profiles` are denied (`permission denied for table student_profiles`).
@@ -154,7 +163,7 @@ supabase/
 ## AI Tools, APIs & Third-Party Services Disclosure
 
 - **AI Development Assistants Used:** Google Antigravity and ChatGPT were used for architecture planning, code generation, and documentation drafting.
-- **Runtime AI Models:** None integrated yet (planned starting in Stage 4).
+- **Runtime AI Models:** Google Gemini API (`gemini-3.5-flash-lite` primary, `gemini-3.8-flash` fallback) for Stage 4 Career Discovery explanations and next-action generation, validated with Zod.
 - **APIs & Third-Party Services:**
   - **Supabase** (`tzupqbcwbjtmesmqbzty`) — PostgreSQL database, Row Level Security, and Email/Password Authentication.
   - **Vercel** (`careeros-ai-gold.vercel.app`) — Production hosting and Git-triggered CI/CD.

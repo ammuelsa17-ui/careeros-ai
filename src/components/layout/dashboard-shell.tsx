@@ -35,6 +35,11 @@ const NAV_ITEMS: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
+    label: "Career Discovery",
+    href: "/dashboard/discovery",
+    icon: Compass,
+  },
+  {
     label: "Skill Baseline",
     href: "/dashboard#baseline",
     icon: Sparkles,

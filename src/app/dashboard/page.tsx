@@ -205,7 +205,16 @@ async function DashboardContent() {
             </CardContent>
 
             <CardFooter className="justify-between gap-3 text-xs text-muted-foreground">
-              <span>Ready for Stage 4 AI diagnostics</span>
+              <Link
+                href="/dashboard/discovery"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "bg-teal-deep text-warm-sand hover:bg-emerald-brand"
+                )}
+              >
+                <Compass className="size-3.5" aria-hidden="true" />
+                Open Career Discovery
+              </Link>
               <Link
                 href="/onboarding"
                 className="font-semibold text-emerald-brand underline-offset-4 hover:underline"
