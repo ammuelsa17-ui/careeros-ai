@@ -33,7 +33,7 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | 9 | Progress Tracking (deterministic roadmap milestone progress + AI next steps, RLS) | Implemented & Verified |
 | 10 | Career Digital Twin (profile-grounded skill & project twin, RLS) | Implemented & Verified |
 | 11 | Interview Preparation (authenticated mock interview generator, RLS) | Implemented & Verified |
-| 12 | Final testing, documentation & submission | In Progress |
+| 12 | Final testing, documentation & submission | Completed & Verified |
 
 ---
 
@@ -172,6 +172,12 @@ supabase/
 - **Route Protection:** Visiting `/dashboard` unauthenticated redirects to `/login?next=%2Fdashboard`.
 - **Test-Account Auth & Onboarding:** Signed in with an existing auto-confirmed Stage 3 test user (`stage3-user-a@example.com`), completed the 3-step onboarding form, and verified profile persistence on `/dashboard` across page reloads with `0` console errors and `0` HTTP `>= 400` errors.
 - **Note:** Public self-signup email confirmation is currently blocked by the external Supabase Free plan rate limit (see below); test-account authentication is distinct from verified public self-signup.
+
+### Stages 8–11 & End-to-End Release Verification (`release-preview` -> `main`)
+- **Automated Checks:** `npm test` (`5/5` passed), `npm run lint` (`0` errors), `npx tsc --noEmit` (`0` errors), `npm run build` (Turbopack production build succeeded), and `git diff --check` (`0` issues).
+- **Assessment Submission & Retaking:** Submitted full 8-question assessment (`POST /api/assessments` HTTP `201`, `89%`), verified persistence in `Assessment History` after reload, and verified `Retake Assessment` reset cleanly with `0` console errors.
+- **Roadmap, Milestone Completion & Progress Sync:** Generated adaptive roadmap (`POST /api/roadmap` HTTP `200`, 4 milestones), marked 1 milestone completed, confirmed persistence across reload (`1/4`, `25%`), and verified `/dashboard/progress` reflected `1/4 milestones · 25%` and the completed milestone.
+- **Projects, Digital Twin & Interview Prep:** Verified live `gemini-3.5-flash-lite` generation, Zod schema validation, Supabase RLS persistence, and reload persistence across `/dashboard/project-recommendations`, `/dashboard/digital-twin`, and `/dashboard/interview` with `0` console errors and `0` HTTP `>= 400` responses.
 
 ---
 
