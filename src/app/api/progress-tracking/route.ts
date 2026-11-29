@@ -1,27 +1,77 @@
-import { createClient } from '@/services/db/supabase/server';
-import { generateProgressTracking } from '@/services/ai/gemini-progress-tracking';
-import { getStudentProfileForUser } from '@/services/db/profiles';
+import { NextResponse } from "next/server";
+import { GeminiDiscoveryError } from "@/services/ai/gemini-discovery";
+import { generateProgressTracking } from "@/services/ai/gemini-progress-tracking";
+import { getStudentProfileForUser } from "@/services/db/profiles";
+import { getRoadmapHistoryForUser } from "@/services/db/roadmaps";
+import { createClient } from "@/services/db/supabase/server";
 
-export async function GET(req: Request) {
+export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return new Response('Unauthorized', { status: 401 });
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  const { profile, error } = await getStudentProfileForUser(user.id);
-  if (error || !profile) return new Response('Profile error', { status: 500 });
+  if (authError || !user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-  const { progress, modelUsed } = await generateProgressTracking({ profile });
+  const [{ profile, error: profileError }, { roadmaps, error: roadmapError }] =
+    await Promise.all([
+      getStudentProfileForUser(user.id),
+      getRoadmapHistoryForUser(user.id),
+    ]);
 
-  // Upsert progress record
-  await supabase.from('progress_tracking').upsert({
-    user_id: user.id,
-    progress: progress,
-    model_used: modelUsed,
-    created_at: new Date().toISOString()
-  }, { onConflict: 'user_id' });
+  if (profileError) {
+    return NextResponse.json({ error: profileError }, { status: 500 });
+  }
+  if (roadmapError) {
+    return NextResponse.json({ error: roadmapError }, { status: 500 });
+  }
+  if (!profile) {
+    return NextResponse.json(
+      { error: "Student profile not found" },
+      { status: 404 }
+    );
+  }
 
-  return new Response(JSON.stringify({ progress, modelUsed }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' }
-  });
+  try {
+    const latestRoadmap = roadmaps[0] ?? null;
+    const { progress, modelUsed } = await generateProgressTracking({
+      profile,
+      roadmap: latestRoadmap,
+    });
+
+    const { error: upsertError } = await supabase
+      .from("progress_tracking")
+      .upsert(
+        {
+          user_id: user.id,
+          progress,
+          model_used: modelUsed,
+          created_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+
+    if (upsertError) {
+      return NextResponse.json(
+        { error: upsertError.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ progress, modelUsed });
+  } catch (err) {
+    if (err instanceof GeminiDiscoveryError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to generate progress tracking." },
+      { status: 500 }
+    );
+  }
 }

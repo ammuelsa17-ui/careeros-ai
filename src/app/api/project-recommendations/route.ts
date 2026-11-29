@@ -1,34 +1,68 @@
-import { createClient } from '@/services/db/supabase/server';
-import { generateProjectRecommendations } from '@/services/ai/gemini-project-recommendations';
-import { getStudentProfileForUser } from '@/services/db/profiles';
+import { NextResponse } from "next/server";
+import { GeminiDiscoveryError } from "@/services/ai/gemini-discovery";
+import { generateProjectRecommendations } from "@/services/ai/gemini-project-recommendations";
+import { getStudentProfileForUser } from "@/services/db/profiles";
+import { createClient } from "@/services/db/supabase/server";
 
-export async function GET(req: Request) {
+export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return new Response('Unauthorized', { status: 401 });
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  const { profile, error } = await getStudentProfileForUser(user.id);
-  if (error || !profile) return new Response('Profile error', { status: 500 });
+  if (authError || !user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-  const { data: interestsData, error: interestsErr } = await supabase
-    .from('user_interests')
-    .select('interest')
-    .eq('user_id', user.id);
-  if (interestsErr) return new Response('Interests error', { status: 500 });
-  const interests = interestsData?.map((i:any)=>i.interest) ?? [];
+  const { profile, error: profileError } = await getStudentProfileForUser(user.id);
+  if (profileError) {
+    return NextResponse.json({ error: profileError }, { status: 500 });
+  }
+  if (!profile) {
+    return NextResponse.json(
+      { error: "Student profile not found" },
+      { status: 404 }
+    );
+  }
 
-  const { projects, modelUsed } = await generateProjectRecommendations({ profile, interests });
+  try {
+    const interests = profile.interests ?? [];
+    const { projects, modelUsed } = await generateProjectRecommendations({
+      profile,
+      interests,
+    });
 
-  // Persist recommendations (upsert)
-  await supabase.from('project_recommendations').upsert({
-    user_id: user.id,
-    recommendations: projects,
-    model_used: modelUsed,
-    created_at: new Date().toISOString()
-  }, { onConflict: 'user_id' });
+    const { error: upsertError } = await supabase
+      .from("project_recommendations")
+      .upsert(
+        {
+          user_id: user.id,
+          recommendations: projects,
+          model_used: modelUsed,
+          created_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
 
-  return new Response(JSON.stringify({ projects, modelUsed }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+    if (upsertError) {
+      return NextResponse.json(
+        { error: upsertError.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ projects, modelUsed });
+  } catch (err) {
+    if (err instanceof GeminiDiscoveryError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to generate project recommendations." },
+      { status: 500 }
+    );
+  }
 }

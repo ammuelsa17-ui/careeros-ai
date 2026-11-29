@@ -1,46 +1,154 @@
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { buttonVariants } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { calculateRoadmapProgress } from "@/lib/progress-engine";
+import type { ProgressSummary } from "@/schemas/progress";
+import { generateProgressTracking } from "@/services/ai/gemini-progress-tracking";
+import {
+  getAuthenticatedUser,
+  getStudentProfileForUser,
+} from "@/services/db/profiles";
+import { getRoadmapHistoryForUser } from "@/services/db/roadmaps";
+import { createClient } from "@/services/db/supabase/server";
 
 export async function ProgressView() {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || ''}/api/progress-tracking`, {
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    return <div className="text-destructive">Failed to load progress.</div>;
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    redirect("/login?next=/dashboard/progress");
   }
-  const { progress, modelUsed } = await res.json();
+
+  const [{ profile, error: profileError }, { roadmaps, error: roadmapError }] =
+    await Promise.all([
+      getStudentProfileForUser(user.id),
+      getRoadmapHistoryForUser(user.id),
+    ]);
+
+  if (profileError || roadmapError) {
+    return (
+      <div className="text-destructive">
+        Failed to load progress: {profileError ?? roadmapError}
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Complete onboarding to track your career progress.
+        </p>
+        <Link href="/onboarding" className={buttonVariants({ size: "sm" })}>
+          Complete Onboarding
+          <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    );
+  }
+
+  const latestRoadmap = roadmaps[0] ?? null;
+  const deterministic = calculateRoadmapProgress(latestRoadmap);
+
+  const supabase = await createClient();
+  const { data: existing, error: fetchError } = await supabase
+    .from("progress_tracking")
+    .select("progress, model_used")
+    .eq("user_id", user.id)
+    .maybeSingle<{ progress: ProgressSummary; model_used: string }>();
+
+  if (fetchError) {
+    return (
+      <div className="text-destructive">
+        Failed to load progress: {fetchError.message}
+      </div>
+    );
+  }
+
+  let progress: ProgressSummary | null = existing?.progress ?? null;
+  let modelUsed = existing?.model_used ?? "";
+
+  if (!progress) {
+    try {
+      const generated = await generateProgressTracking({
+        profile,
+        roadmap: latestRoadmap,
+      });
+      progress = generated.progress;
+      modelUsed = generated.modelUsed;
+
+      const { error: upsertError } = await supabase
+        .from("progress_tracking")
+        .upsert(
+          {
+            user_id: user.id,
+            progress,
+            model_used: modelUsed,
+            created_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" }
+        );
+
+      if (upsertError) {
+        return (
+          <div className="text-destructive">
+            Failed to save progress: {upsertError.message}
+          </div>
+        );
+      }
+    } catch (err) {
+      return (
+        <div className="text-destructive">
+          {err instanceof Error ? err.message : "Failed to load progress."}
+        </div>
+      );
+    }
+  }
+
+  const milestonesCompleted = deterministic.milestonesCompleted;
 
   return (
     <Card className="border-border bg-card">
       <CardHeader className="border-b border-border/70">
-        <CardTitle className="text-teal-deep">Progress Summary (Model: {modelUsed})</CardTitle>
+        <CardTitle className="text-teal-deep">
+          Progress Summary ({deterministic.completedCount}/{deterministic.totalMilestones} milestones · {deterministic.completionPercentage}% · Model: {modelUsed})
+        </CardTitle>
         <CardDescription>{progress.summary}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className="space-y-4 pt-4">
         <div>
           <strong>Completed Milestones:</strong>
-          <ul className="list-disc pl-5">
-            {progress.milestonesCompleted?.map((m: string, i: number) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
+          {milestonesCompleted.length > 0 ? (
+            <ul className="list-disc pl-5 mt-1 space-y-1">
+              {milestonesCompleted.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground mt-1">
+              No roadmap milestones completed yet.
+            </p>
+          )}
         </div>
         <div>
           <strong>Next Steps:</strong>
-          <ul className="list-disc pl-5">
-            {progress.nextSteps?.map((s: string, i: number) => (
+          <ul className="list-disc pl-5 mt-1 space-y-1">
+            {progress.nextSteps?.map((s, i) => (
               <li key={i}>{s}</li>
             ))}
           </ul>
         </div>
         <Link
-          href="/dashboard/progress"
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          href="/dashboard/roadmap"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
         >
-          Refresh
+          Open Roadmap
           <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
         </Link>
       </CardContent>

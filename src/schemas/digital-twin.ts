@@ -1,9 +1,25 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const DIGITAL_TWIN_SCHEMA = z.object({
-  avatarUrl: z.string().url(),
-  summary: z.string(),
-  skills: z.array(z.string()),
-  projects: z.array(z.string()),
-  modelUsed: z.string()
+export const DIGITAL_TWIN_GEMINI_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    summary: { type: "STRING" },
+    skills: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+    },
+    projects: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+    },
+  },
+  required: ["summary", "skills", "projects"],
+} as const;
+
+export const digitalTwinAiResponseSchema = z.object({
+  summary: z.string().trim().min(1),
+  skills: z.array(z.string().trim().min(1)),
+  projects: z.array(z.string().trim().min(1)),
 });
+
+export type DigitalTwinData = z.infer<typeof digitalTwinAiResponseSchema>;
