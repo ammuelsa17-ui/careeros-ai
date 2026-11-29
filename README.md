@@ -27,7 +27,7 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | 4 | Intelligent Career Discovery (10-path framework, Gemini API, comparison & caching) | Completed & Verified |
 | 5 | Intelligent Skill Assessment (10-path question bank, deterministic grading & history) | Completed & Verified |
 | 6 | AI-Powered Skill Gap Analysis (deterministic priority engine, Gemini insights & caching) | Completed & Verified |
-| 7 | Personalised adaptive learning roadmap | Planned |
+| 7 | Personalised Adaptive Learning Roadmap (workload validation, verified resources, versioning & RLS) | Completed & Verified |
 | 8 | Practical project recommendations | Planned |
 | 9 | Progress tracking | Planned |
 | 10 | Career Digital Twin | Planned |
@@ -38,7 +38,7 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 
 ## Architecture & Technologies
 
-Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md). Stage 4's 10-path competency framework, 55/30/15 compatibility heuristic, and Gemini integration are documented in [docs/career-discovery.md](docs/career-discovery.md). Stage 5's curated question bank, deterministic grading, and competency thresholds are documented in [docs/skill-assessment.md](docs/skill-assessment.md). Stage 6's deterministic skill gap rules, unassessed skill separation, and cache invalidation are documented in [docs/skill-gap-analysis.md](docs/skill-gap-analysis.md).
+Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md). Stage 4's 10-path competency framework, 55/30/15 compatibility heuristic, and Gemini integration are documented in [docs/career-discovery.md](docs/career-discovery.md). Stage 5's curated question bank, deterministic grading, and competency thresholds are documented in [docs/skill-assessment.md](docs/skill-assessment.md). Stage 6's deterministic skill gap rules, unassessed skill separation, and cache invalidation are documented in [docs/skill-gap-analysis.md](docs/skill-gap-analysis.md). Stage 7's workload validation, verified resources, versioning, and task-vs-mastery separation are documented in [docs/adaptive-roadmap.md](docs/adaptive-roadmap.md).
 
 - **Framework:** Next.js `16.4.6` (App Router, Turbopack, Server Components & Server Actions) with TypeScript (`strict: true`)
 - **Styling & UI:** Tailwind CSS v4, shadcn/ui (`base-nova`), Lucide Icons (`lucide-react`), `Plus Jakarta Sans` typography, single Emerald Intelligence palette (`#123F3A`, `#267D68`, `#DDE9DF`, `#F3EFE5`, `#D5A14A`)
@@ -106,7 +106,7 @@ supabase/
    ```
 
 3. **Apply the database migrations:**
-   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql), [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql), [supabase/migrations/003_skill_assessments.sql](supabase/migrations/003_skill_assessments.sql), and [supabase/migrations/004_skill_gap_analyses.sql](supabase/migrations/004_skill_gap_analyses.sql) in your Supabase SQL Editor.
+   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql), [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql), [supabase/migrations/003_skill_assessments.sql](supabase/migrations/003_skill_assessments.sql), [supabase/migrations/004_skill_gap_analyses.sql](supabase/migrations/004_skill_gap_analyses.sql), and [supabase/migrations/005_learning_roadmaps.sql](supabase/migrations/005_learning_roadmaps.sql) in your Supabase SQL Editor.
 
 4. **Start the development server:**
 
@@ -146,6 +146,12 @@ supabase/
 - **Deterministic Gap & Unassessed Separation:** Verified `Proficient`, `Developing`, `Missing`, and `Unassessed` classifications across two distinct profiles and confirmed assessment improvements update readiness (`65%` -> `85%`) while `Unassessed` skills are never treated as proven weaknesses.
 - **API Protection, Gemini Insights & Cache Invalidation:** Unauthenticated `GET`/`POST /api/skill-gaps` returned `401`. Live Gemini (`gemini-3.5-flash-lite`) gap insights persisted to `public.skill_gap_analyses`, matched SHA-256 `input_signature` on cache hit, and invalidated on signature change.
 - **RLS Isolation:** Verified `User B` receives `0` rows when querying `User A`'s `skill_gap_analyses` record.
+
+### Adaptive Learning Roadmap Verification (Stage 7)
+- **API Protection:** Unauthenticated `GET`, `POST`, and `PATCH` to `/api/roadmap` all returned `401 Unauthorized`.
+- **Workload, Verified Resources & Version Diffing:** Verified milestone hours clamp to `weeklyLearningHours`, unrealistic timelines trigger explicit warnings, curated resource URLs resolve to official docs, and `computeRoadmapDiff()` tracks added/removed milestones and preserved completions.
+- **Two-Profile Personalisation & Preserved Completions:** Live Gemini (`gemini-3.5-flash-lite`) generated `SQL`/`React` milestones for Profile A (`full-stack-engineer`) and `Python`/`Statistics` milestones for Profile B (`data-scientist`), preserving `m1-sql-basics` across `v1 -> v2`.
+- **RLS Isolation:** Verified `User B` receives `0` rows when attempting to read or update `User A`'s `learning_roadmaps`.
 
 ### Database & RLS Isolation Verification
 - Verified unauthenticated reads on `public.student_profiles` are denied (`permission denied for table student_profiles`).

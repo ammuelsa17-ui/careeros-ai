@@ -52,9 +52,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: "Career Roadmap",
-    href: "/dashboard#roadmap",
+    href: "/dashboard/roadmap",
     icon: Map,
-    upcoming: true,
   },
   {
     label: "Readiness Proof",
