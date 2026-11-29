@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   INTERVIEW_GEMINI_SCHEMA,
   interviewAiResponseSchema,
@@ -55,4 +56,55 @@ export async function generateInterview(params: {
   });
 
   return { interview: data, modelUsed };
+}
+
+const ANSWER_EVAL_GEMINI_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    strengths: { type: "ARRAY", items: { type: "STRING" } },
+    missingConcepts: { type: "ARRAY", items: { type: "STRING" } },
+    improvementSuggestions: { type: "ARRAY", items: { type: "STRING" } },
+    illustrativeModelAnswer: { type: "STRING" },
+  },
+  required: [
+    "strengths",
+    "missingConcepts",
+    "improvementSuggestions",
+    "illustrativeModelAnswer",
+  ],
+} as const;
+
+export const answerEvaluationResponseSchema = z.object({
+  strengths: z.array(z.string().trim().min(1)).min(1),
+  missingConcepts: z.array(z.string().trim().min(1)),
+  improvementSuggestions: z.array(z.string().trim().min(1)).min(1),
+  illustrativeModelAnswer: z.string().trim().min(1),
+});
+
+export type AnswerEvaluationResult = z.infer<
+  typeof answerEvaluationResponseSchema
+>;
+
+export async function evaluateInterviewAnswer(params: {
+  question: string;
+  answer: string;
+  targetRole: string;
+}): Promise<{ evaluation: AnswerEvaluationResult; modelUsed: string }> {
+  const prompt = [
+    "You are an advisory interview coach for CareerOS AI.",
+    `Target role: ${params.targetRole}`,
+    `Interview question: ${params.question}`,
+    `Student answer: ${params.answer}`,
+    "Provide constructive, honest, advisory feedback.",
+    "Return JSON with: strengths (array of strings), missingConcepts (array of strings), improvementSuggestions (array of strings), illustrativeModelAnswer (concise example strong answer).",
+  ].join("\n");
+
+  const { data, modelUsed } = await callGeminiStructured({
+    prompt,
+    responseSchema: ANSWER_EVAL_GEMINI_SCHEMA as unknown as Record<string, unknown>,
+    zodSchema: answerEvaluationResponseSchema,
+    temperature: 0.3,
+  });
+
+  return { evaluation: data, modelUsed };
 }

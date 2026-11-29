@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import type { SanitizedAssessmentQuestion } from "@/lib/assessment-bank";
 import type { CompetencyLevel } from "@/lib/assessment-engine";
 import { CAREER_PATHS, type CareerPathDefinition } from "@/lib/career-paths";
+import { computeSkillGrowth } from "@/lib/skill-growth";
 import type { SkillAssessmentRecord } from "@/services/db/assessments";
 import { cn } from "@/lib/utils";
 
@@ -270,6 +271,59 @@ export function SkillAssessmentView({
                 </CardHeader>
 
                 <CardContent className="flex flex-col gap-5 pt-5">
+                  {/* Measurable Skill Growth (Real Historical Attempts) */}
+                  {(() => {
+                    const growth = computeSkillGrowth(
+                      history,
+                      activeResult.careerId
+                    );
+                    if (!growth) return null;
+                    return (
+                      <div className="rounded-lg border border-emerald-brand/35 bg-sage-tint/25 p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-teal-deep">
+                            Measurable Skill Growth ({growth.careerTitle})
+                          </p>
+                          <span className="rounded-full bg-teal-deep px-2.5 py-0.5 font-mono text-xs font-semibold text-warm-sand">
+                            {growth.previousAttemptScore}% →{" "}
+                            {growth.currentAttemptScore}% (
+                            {growth.overallDelta >= 0 ? "+" : ""}
+                            {growth.overallDelta}%)
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                          <div>
+                            <span className="font-semibold text-teal-deep">
+                              Improved Competencies:{" "}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {growth.improvedCompetencies.length > 0
+                                ? growth.improvedCompetencies
+                                    .map(
+                                      (c) =>
+                                        `${c.skill} (${c.previousScore}% → ${c.currentScore}%)`
+                                    )
+                                    .join(", ")
+                                : "No positive score deltas yet"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-teal-deep">
+                              Remaining Weaknesses (&lt;80%):{" "}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {growth.remainingWeaknesses.length > 0
+                                ? growth.remainingWeaknesses
+                                    .map((c) => `${c.skill} (${c.currentScore}%)`)
+                                    .join(", ")
+                                : "All assessed skills ≥ 80%"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Strengths, Weaknesses, Next Actions */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="rounded-lg border border-border bg-sage-tint/35 p-4">

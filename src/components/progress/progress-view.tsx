@@ -151,6 +151,22 @@ export async function ProgressView() {
             ))}
           </ul>
         </div>
+        {deterministic.pendingMilestones.length > 0 && (
+          <div className="rounded-lg border border-emerald-brand/30 bg-sage-tint/30 p-3.5 text-xs">
+            <p className="font-semibold text-teal-deep">
+              Weekly &amp; Daily Action Plan ({profile.weeklyLearningHours}h/week · ~
+              {Math.max(1, Math.round((profile.weeklyLearningHours / 5) * 10) / 10)}h/study day)
+            </p>
+            <ul className="mt-1.5 list-disc pl-4 space-y-1 text-teal-deep/90">
+              {deterministic.pendingMilestones.slice(0, 2).map((m) => (
+                <li key={m.milestoneKey}>
+                  <strong>Week {m.weekNumber} ({m.skill}):</strong> {m.title} —{" "}
+                  {m.estimatedHours}h target
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <Link
           href="/dashboard/roadmap"
           className={buttonVariants({ variant: "outline", size: "sm" })}
