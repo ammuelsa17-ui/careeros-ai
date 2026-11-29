@@ -40,10 +40,9 @@ const NAV_ITEMS: NavItem[] = [
     icon: Compass,
   },
   {
-    label: "Skill Baseline",
-    href: "/dashboard#baseline",
+    label: "Skill Assessment",
+    href: "/dashboard/assessment",
     icon: Sparkles,
-    upcoming: true,
   },
   {
     label: "Career Roadmap",

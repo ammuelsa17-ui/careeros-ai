@@ -25,7 +25,7 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 | 2 | Premium UI/UX (Emerald Intelligence theme, landing & dashboard shell) | Completed & Verified |
 | 3 | Authentication, database & 3-step student onboarding | Completed & Verified (test-account flow; see public signup blocker below) |
 | 4 | Intelligent Career Discovery (10-path framework, Gemini API, comparison & caching) | Completed & Verified |
-| 5 | Skill assessment | Planned |
+| 5 | Intelligent Skill Assessment (10-path question bank, deterministic grading & history) | Completed & Verified |
 | 6 | AI-powered skill gap analysis | Planned |
 | 7 | Personalised adaptive learning roadmap | Planned |
 | 8 | Practical project recommendations | Planned |
@@ -38,7 +38,7 @@ CareerOS AI is an adaptive career intelligence and development platform built fo
 
 ## Architecture & Technologies
 
-Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md). Stage 4's 10-path competency framework, 55/30/15 compatibility heuristic, and Gemini integration are documented in [docs/career-discovery.md](docs/career-discovery.md).
+Detailed architecture, data flow, database schema, RLS policies, and SMTP evaluation are documented in [docs/architecture.md](docs/architecture.md). Stage 4's 10-path competency framework, 55/30/15 compatibility heuristic, and Gemini integration are documented in [docs/career-discovery.md](docs/career-discovery.md). Stage 5's curated question bank, deterministic grading, and competency thresholds are documented in [docs/skill-assessment.md](docs/skill-assessment.md).
 
 - **Framework:** Next.js `16.4.6` (App Router, Turbopack, Server Components & Server Actions) with TypeScript (`strict: true`)
 - **Styling & UI:** Tailwind CSS v4, shadcn/ui (`base-nova`), Lucide Icons (`lucide-react`), `Plus Jakarta Sans` typography, single Emerald Intelligence palette (`#123F3A`, `#267D68`, `#DDE9DF`, `#F3EFE5`, `#D5A14A`)
@@ -106,7 +106,7 @@ supabase/
    ```
 
 3. **Apply the database migrations:**
-   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql) and [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql) in your Supabase SQL Editor.
+   Run [supabase/migrations/001_student_profiles.sql](supabase/migrations/001_student_profiles.sql), [supabase/migrations/002_career_discovery.sql](supabase/migrations/002_career_discovery.sql), and [supabase/migrations/003_skill_assessments.sql](supabase/migrations/003_skill_assessments.sql) in your Supabase SQL Editor.
 
 4. **Start the development server:**
 
@@ -130,6 +130,11 @@ supabase/
   - *Profile A* (`TypeScript`, `React`, `SQL`, `Git`, target `Full-Stack Software Engineer`) -> `full-stack-engineer`, `frontend-engineer`, `backend-engineer`.
   - *Profile B* (`Python`, `Statistics`, `Pandas`, `Excel`, target `Undecided / Exploring`) -> `data-scientist`, `ai-ml-engineer`, `data-analyst`.
 - **RLS Isolation:** Verified `User B` receives `0` rows when querying `User A`'s `public.career_discoveries` record.
+
+### Skill Assessment Verification (Stage 5)
+- **API Protection:** Unauthenticated `GET` and `POST` to `/api/assessments` both returned `401 Unauthorized`.
+- **Persistence & Reassessment:** Verified saving multiple assessment attempts (`full-stack-engineer` at `100%` and `data-scientist` at `50%`) and retrieving descending assessment history from `public.skill_assessments`.
+- **RLS Isolation:** Verified `User B` receives `0` rows when attempting to read or delete `User A`'s `skill_assessments` records.
 
 ### Database & RLS Isolation Verification
 - Verified unauthenticated reads on `public.student_profiles` are denied (`permission denied for table student_profiles`).
