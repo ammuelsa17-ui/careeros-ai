@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { extractTrustedClientIp } from "@/lib/security/client-ip";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { authCredentialsSchema } from "@/schemas/auth";
 import { createClient } from "@/services/db/supabase/server";
 
@@ -24,6 +27,19 @@ export async function loginAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const reqHeaders = await headers();
+  const clientIp = extractTrustedClientIp(reqHeaders);
+  const rateLimit = await checkRateLimit({
+    clientIp,
+    pathname: "/login",
+    method: "POST",
+  });
+  if (!rateLimit.allowed) {
+    return {
+      error: `Too many login attempts. Please try again in ${rateLimit.retryAfter} seconds.`,
+    };
+  }
+
   const parsed = authCredentialsSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -53,6 +69,19 @@ export async function signupAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const reqHeaders = await headers();
+  const clientIp = extractTrustedClientIp(reqHeaders);
+  const rateLimit = await checkRateLimit({
+    clientIp,
+    pathname: "/signup",
+    method: "POST",
+  });
+  if (!rateLimit.allowed) {
+    return {
+      error: `Too many signup attempts. Please try again in ${rateLimit.retryAfter} seconds.`,
+    };
+  }
+
   const parsed = authCredentialsSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "tsx src/tests/roadmap-logic.test.ts",
+    "test": "tsx src/tests/roadmap-logic.test.ts && tsx src/tests/rate-limit.test.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
