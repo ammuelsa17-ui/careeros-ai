@@ -33,11 +33,16 @@ async function main() {
     assert.equal(resolveRateLimitBucket("/api/auth/reset-password", "POST"), "auth");
     assert.equal(resolveRateLimitBucket("/forgot-password", "POST"), "auth");
 
-    // AI endpoints triggered by GET must still be in strict AI bucket
-    assert.equal(resolveRateLimitBucket("/api/interview", "GET"), "ai");
-    assert.equal(resolveRateLimitBucket("/api/progress-tracking", "GET"), "ai");
-    assert.equal(resolveRateLimitBucket("/api/project-recommendations", "GET"), "ai");
-    assert.equal(resolveRateLimitBucket("/api/digital-twin", "GET"), "ai");
+    // Cache-only GET on AI endpoints maps to read; POST triggers Gemini AI (ai bucket)
+    assert.equal(resolveRateLimitBucket("/api/interview", "GET"), "read");
+    assert.equal(resolveRateLimitBucket("/api/interview", "POST"), "ai");
+    assert.equal(resolveRateLimitBucket("/api/interview/evaluate", "POST"), "ai");
+    assert.equal(resolveRateLimitBucket("/api/progress-tracking", "GET"), "read");
+    assert.equal(resolveRateLimitBucket("/api/progress-tracking", "POST"), "ai");
+    assert.equal(resolveRateLimitBucket("/api/project-recommendations", "GET"), "read");
+    assert.equal(resolveRateLimitBucket("/api/project-recommendations", "POST"), "ai");
+    assert.equal(resolveRateLimitBucket("/api/digital-twin", "GET"), "read");
+    assert.equal(resolveRateLimitBucket("/api/digital-twin", "POST"), "ai");
 
     // Mixed endpoints: POST triggers Gemini AI, GET is read, PATCH is write
     assert.equal(resolveRateLimitBucket("/api/roadmap", "POST"), "ai");
@@ -155,7 +160,7 @@ async function main() {
         clientIp: sharedIp,
         userId: "user-a",
         pathname: "/api/interview",
-        method: "GET",
+        method: "POST",
         now: t0,
       });
       assert.equal(res.allowed, true);
@@ -166,7 +171,7 @@ async function main() {
       clientIp: sharedIp,
       userId: "user-a",
       pathname: "/api/interview",
-      method: "GET",
+      method: "POST",
       now: t0,
     });
     assert.equal(userABlocked.allowed, false);
@@ -176,7 +181,7 @@ async function main() {
       clientIp: "198.51.100.99",
       userId: "user-a",
       pathname: "/api/interview",
-      method: "GET",
+      method: "POST",
       now: t0,
     });
     assert.equal(userARotatedIp.allowed, false);
@@ -186,7 +191,7 @@ async function main() {
       clientIp: sharedIp,
       userId: "user-b",
       pathname: "/api/interview",
-      method: "GET",
+      method: "POST",
       now: t0,
     });
     assert.equal(userBAllowed.allowed, true);
@@ -234,7 +239,7 @@ async function main() {
       const upstashBlocked = await checkRateLimit({
         clientIp: "203.0.113.30",
         pathname: "/api/digital-twin",
-        method: "GET",
+        method: "POST",
       });
       assert.equal(capturedAuth, "Bearer secret-test-token");
       assert.equal(upstashBlocked.backend, "upstash");
@@ -251,13 +256,23 @@ async function main() {
         throw new Error("ECONNREFUSED");
       }) as typeof fetch;
 
-      const fallbackRes = await checkRateLimit({
+      const fallbackAiRes = await checkRateLimit({
+        clientIp: "203.0.113.31",
+        pathname: "/api/digital-twin",
+        method: "POST",
+      });
+      assert.equal(fallbackAiRes.backend, "degraded-fallback");
+      assert.equal(fallbackAiRes.degraded, true);
+      assert.equal(fallbackAiRes.allowed, false);
+
+      const fallbackCachedGetRes = await checkRateLimit({
         clientIp: "203.0.113.31",
         pathname: "/api/digital-twin",
         method: "GET",
       });
-      assert.equal(fallbackRes.backend, "memory-fallback");
-      assert.equal(fallbackRes.allowed, true);
+      assert.equal(fallbackCachedGetRes.backend, "degraded-fallback");
+      assert.equal(fallbackCachedGetRes.degraded, true);
+      assert.equal(fallbackCachedGetRes.allowed, true);
     } finally {
       globalThis.fetch = origFetch;
       if (origUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;

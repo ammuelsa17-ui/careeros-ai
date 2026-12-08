@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  AiGuardError,
+  executeGuardedAiGeneration,
+} from "@/lib/security/ai-guard";
 import { computeDeterministicSkillGaps } from "@/lib/skill-gap-engine";
 import { GeminiDiscoveryError } from "@/services/ai/gemini-discovery";
 import { generateSkillGapInsights } from "@/services/ai/gemini-skill-gap";
@@ -170,36 +174,67 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { insights, modelUsed } = await generateSkillGapInsights(
-      profile,
-      deterministic
-    );
-
-    const { analysis, error: saveError } = await saveSkillGapAnalysisForUser({
+    const guarded = await executeGuardedAiGeneration({
       userId: user.id,
-      careerId: career.id,
+      feature: "skill-gaps",
       inputSignature: currentSignature,
-      analysisData: {
-        summary: insights.summary,
-        deterministic,
-        skillInsights: insights.skillInsights,
+      forceRefresh,
+      readCached: async () => {
+        const { analysis: latest } = await getSkillGapAnalysisForUser(user.id);
+        if (latest && latest.inputSignature === currentSignature) {
+          return latest;
+        }
+        return null;
       },
-      modelUsed,
+      generate: async () => {
+        const { insights, modelUsed } = await generateSkillGapInsights(
+          profile,
+          deterministic
+        );
+
+        const { analysis, error: saveError } = await saveSkillGapAnalysisForUser(
+          {
+            userId: user.id,
+            careerId: career.id,
+            inputSignature: currentSignature,
+            analysisData: {
+              summary: insights.summary,
+              deterministic,
+              skillInsights: insights.skillInsights,
+            },
+            modelUsed,
+          }
+        );
+
+        if (saveError || !analysis) {
+          throw new Error(saveError ?? "Failed to save skill gap analysis.");
+        }
+        return analysis;
+      },
     });
 
-    if (saveError || !analysis) {
-      return NextResponse.json(
-        { error: saveError ?? "Failed to save skill gap analysis." },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
-      analysis,
-      cached: false,
+      analysis: guarded.value,
+      cached: guarded.cached,
       isStale: false,
     });
   } catch (err) {
+    if (err instanceof AiGuardError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+          retryAfter: err.retryAfter,
+          retryable: true,
+        },
+        {
+          status: err.status,
+          headers: err.retryAfter
+            ? { "Retry-After": String(err.retryAfter) }
+            : undefined,
+        }
+      );
+    }
     if (err instanceof GeminiDiscoveryError) {
       return NextResponse.json(
         {

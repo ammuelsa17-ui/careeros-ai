@@ -6,6 +6,7 @@ import { InterviewView } from "@/components/interview-view";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { computeConnectedInputSignature } from "@/lib/digital-twin-engine";
+import { executeGuardedAiGeneration } from "@/lib/security/ai-guard";
 import type { PersistedInterviewPayload } from "@/schemas/interview";
 import { generateInterview } from "@/services/ai/gemini-interview";
 import { getAuthenticatedUser } from "@/services/db/profiles";
@@ -111,6 +112,7 @@ async function InterviewContent() {
   const targetRole = payload?.targetRole ?? readiness.careerTitle;
   const currentSignature = computeConnectedInputSignature({
     careerId: readiness.careerId,
+    skills: readiness.profile.skills,
     targetRole,
     targetCompany,
     priorityGapSkills,
@@ -119,54 +121,59 @@ async function InterviewContent() {
 
   if (!payload || payload.inputSignature !== currentSignature) {
     try {
-      const generated = await generateInterview({
-        profile: readiness.profile,
-        targetRole,
-        targetCompany,
-        priorityGapSkills,
-        unassessedSkills,
-      });
-      title = generated.interview.title;
-      modelUsed = generated.modelUsed;
-      payload = {
-        targetCompany,
-        targetRole,
+      const guarded = await executeGuardedAiGeneration({
+        userId: user.id,
+        feature: "interview",
         inputSignature: currentSignature,
-        recruitmentStages: generated.interview.recruitmentStages,
-        technicalQuestions: generated.interview.technicalQuestions,
-        behavioralQuestions: generated.interview.behavioralQuestions,
-        preparationStrategies: generated.interview.preparationStrategies,
-      };
+        generate: async () => {
+          const generated = await generateInterview({
+            profile: readiness.profile!,
+            targetRole,
+            targetCompany,
+            priorityGapSkills,
+            unassessedSkills,
+          });
+          const nextTitle = generated.interview.title;
+          const nextModelUsed = generated.modelUsed;
+          const nextPayload: PersistedInterviewPayload = {
+            targetCompany,
+            targetRole,
+            inputSignature: currentSignature,
+            recruitmentStages: generated.interview.recruitmentStages,
+            technicalQuestions: generated.interview.technicalQuestions,
+            behavioralQuestions: generated.interview.behavioralQuestions,
+            preparationStrategies: generated.interview.preparationStrategies,
+          };
 
-      const { error: upsertError } = await supabase
-        .from("interview_preparation")
-        .upsert(
-          {
-            user_id: user.id,
-            title,
-            questions: payload,
-            model_used: modelUsed,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        );
+          const { error: upsertError } = await supabase
+            .from("interview_preparation")
+            .upsert(
+              {
+                user_id: user.id,
+                title: nextTitle,
+                questions: nextPayload,
+                model_used: nextModelUsed,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" }
+            );
 
-      if (upsertError) {
-        return (
-          <DashboardShell
-            title="Placement Readiness Center"
-            subtitle="Role-tailored interview practice, recruitment stages, and preparation strategies."
-            userEmail={user.email}
-          >
-            <div
-              role="alert"
-              className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
-            >
-              Unable to save placement preparation: {upsertError.message}
-            </div>
-          </DashboardShell>
-        );
-      }
+          if (upsertError) {
+            throw new Error(
+              `Unable to save placement preparation: ${upsertError.message}`
+            );
+          }
+
+          return {
+            title: nextTitle,
+            payload: nextPayload,
+            modelUsed: nextModelUsed,
+          };
+        },
+      });
+      title = guarded.value.title;
+      payload = guarded.value.payload;
+      modelUsed = guarded.value.modelUsed;
     } catch (err) {
       if (!payload) {
         const message =

@@ -15,14 +15,12 @@ export const RATE_LIMIT_POLICIES: Record<RateLimitBucket, RateLimitPolicy> = {
   read: { limit: 60, ipLimit: 120, windowMs: 60_000 },
 };
 
-const AI_ALWAYS_PATHS = [
+const AI_POST_PATHS = [
+  "/api/interview/evaluate",
   "/api/interview",
   "/api/progress-tracking",
   "/api/project-recommendations",
   "/api/digital-twin",
-];
-
-const AI_POST_PATHS = [
   "/api/career-discovery",
   "/api/skill-gaps",
   "/api/roadmap",
@@ -40,9 +38,11 @@ const AUTH_PATH_PREFIXES = [
 /**
  * Classify a request into a security rate-limit bucket based on path and HTTP method.
  * - Auth & password reset routes get strictest protection.
- * - Expensive Gemini AI endpoints (including GET-triggered ones) get strict AI limits.
- * - PATCH, POST, PUT, DELETE and unknown methods map to `write`.
- * - GET, HEAD, OPTIONS on non-AI routes map to `read`.
+ * - Expensive Gemini AI generation (`POST` on AI endpoints) gets strict AI limits
+ *   and fails closed during Redis outages.
+ * - Cache-only `GET`/`HEAD`/`OPTIONS` requests (including cached AI endpoints) map to `read`
+ *   so cached dashboard data remains accessible even during Redis outages.
+ * - `PATCH`, `PUT`, `DELETE`, and non-AI `POST`/unknown methods map to `write`.
  */
 export function resolveRateLimitBucket(
   pathname: string,
@@ -56,10 +56,6 @@ export function resolveRateLimitBucket(
     normalizedPath.includes("password")
   ) {
     return "auth";
-  }
-
-  if (AI_ALWAYS_PATHS.some((prefix) => normalizedPath.startsWith(prefix))) {
-    return "ai";
   }
 
   if (
@@ -88,8 +84,12 @@ export interface RateLimitResult {
   remaining: number;
   resetAt: number;
   retryAfter: number;
-  backend: "upstash" | "memory-fallback";
+  backend: "upstash" | "memory-fallback" | "degraded-fallback";
+  degraded: boolean;
 }
+
+const DEGRADED_AI_USER_LIMIT = 3;
+const DEGRADED_AI_IP_LIMIT = 5;
 
 interface MemoryWindowEntry {
   count: number;
@@ -252,21 +252,72 @@ async function incrementCounter(
   key: string,
   limit: number,
   windowMs: number,
-  now: number
-): Promise<{ count: number; resetAtMs: number; backend: "upstash" | "memory-fallback" }> {
+  now: number,
+  bucket: RateLimitBucket,
+  isIpCeiling = false
+): Promise<{
+  count: number;
+  effectiveLimit: number;
+  resetAtMs: number;
+  backend: "upstash" | "memory-fallback" | "degraded-fallback";
+  degraded: boolean;
+}> {
   const upstash = getUpstashConfig();
   if (!upstash) {
     const res = incrementMemoryCounter(key, limit, windowMs, now);
-    return { ...res, backend: "memory-fallback" };
+    return {
+      ...res,
+      effectiveLimit: limit,
+      backend: "memory-fallback",
+      degraded: false,
+    };
   }
 
   try {
     const res = await incrementUpstashCounter(upstash, key, windowMs, now);
-    return { ...res, backend: "upstash" };
+    return {
+      ...res,
+      effectiveLimit: limit,
+      backend: "upstash",
+      degraded: false,
+    };
   } catch (err) {
     warnRedisFallback(err, now);
-    const res = incrementMemoryCounter(key, limit, windowMs, now);
-    return { ...res, backend: "memory-fallback" };
+
+    // During a Redis outage in production, tighten expensive AI limits per instance
+    // so multi-instance serverless deployments cannot become effectively unlimited.
+    const failClosed =
+      process.env.AI_FAIL_CLOSED_ON_REDIS_OUTAGE?.trim() !== "false";
+    if (bucket === "ai" && failClosed) {
+      return {
+        count: limit + 1,
+        effectiveLimit: limit,
+        resetAtMs: now + 30_000,
+        backend: "degraded-fallback",
+        degraded: true,
+      };
+    }
+
+    const effectiveLimit =
+      bucket === "ai"
+        ? Math.min(
+            limit,
+            isIpCeiling ? DEGRADED_AI_IP_LIMIT : DEGRADED_AI_USER_LIMIT
+          )
+        : limit;
+
+    const res = incrementMemoryCounter(
+      `degraded:${key}`,
+      effectiveLimit,
+      windowMs,
+      now
+    );
+    return {
+      ...res,
+      effectiveLimit,
+      backend: "degraded-fallback",
+      degraded: true,
+    };
   }
 }
 
@@ -276,9 +327,10 @@ function toResult(params: {
   count: number;
   resetAtMs: number;
   now: number;
-  backend: "upstash" | "memory-fallback";
+  backend: "upstash" | "memory-fallback" | "degraded-fallback";
+  degraded: boolean;
 }): RateLimitResult {
-  const { bucket, limit, count, resetAtMs, now, backend } = params;
+  const { bucket, limit, count, resetAtMs, now, backend, degraded } = params;
   const allowed = count <= limit;
   const remaining = Math.max(0, limit - count);
   const resetAt = Math.ceil(resetAtMs / 1000);
@@ -294,6 +346,7 @@ function toResult(params: {
     resetAt,
     retryAfter,
     backend,
+    degraded,
   };
 }
 
@@ -326,26 +379,28 @@ export async function checkRateLimit(
     const ipKey = `rl:${bucket}:ip:${clientIp}`;
 
     const [userCounter, ipCounter] = await Promise.all([
-      incrementCounter(userKey, policy.limit, policy.windowMs, now),
-      incrementCounter(ipKey, policy.ipLimit, policy.windowMs, now),
+      incrementCounter(userKey, policy.limit, policy.windowMs, now, bucket, false),
+      incrementCounter(ipKey, policy.ipLimit, policy.windowMs, now, bucket, true),
     ]);
 
     const userRes = toResult({
       bucket,
-      limit: policy.limit,
+      limit: userCounter.effectiveLimit,
       count: userCounter.count,
       resetAtMs: userCounter.resetAtMs,
       now,
       backend: userCounter.backend,
+      degraded: userCounter.degraded,
     });
 
     const ipRes = toResult({
       bucket,
-      limit: policy.ipLimit,
+      limit: ipCounter.effectiveLimit,
       count: ipCounter.count,
       resetAtMs: ipCounter.resetAtMs,
       now,
       backend: ipCounter.backend,
+      degraded: ipCounter.degraded,
     });
 
     if (!userRes.allowed) return userRes;
@@ -359,16 +414,19 @@ export async function checkRateLimit(
     ipKey,
     policy.limit,
     policy.windowMs,
-    now
+    now,
+    bucket,
+    false
   );
 
   return toResult({
     bucket,
-    limit: policy.limit,
+    limit: ipCounter.effectiveLimit,
     count: ipCounter.count,
     resetAtMs: ipCounter.resetAtMs,
     now,
     backend: ipCounter.backend,
+    degraded: ipCounter.degraded,
   });
 }
 

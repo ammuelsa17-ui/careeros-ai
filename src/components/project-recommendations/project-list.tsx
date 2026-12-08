@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { computeConnectedInputSignature } from "@/lib/digital-twin-engine";
+import { executeGuardedAiGeneration } from "@/lib/security/ai-guard";
 import type {
   PersistedProjectRecommendations,
   ProjectRecommendationItem,
@@ -105,38 +106,49 @@ export async function ProjectList() {
     normalized.inputSignature !== currentSignature
   ) {
     try {
-      const generated = await generateProjectRecommendations({
-        profile: readiness.profile,
-        interests: readiness.profile.interests ?? [],
-        careerTitle: readiness.careerTitle,
-        priorityGapSkills,
+      const guarded = await executeGuardedAiGeneration({
+        userId: user.id,
+        feature: "project-recommendations",
+        inputSignature: currentSignature,
+        forceRefresh: !hasEnrichedFields && Boolean(recommendations),
+        generate: async () => {
+          const generated = await generateProjectRecommendations({
+            profile: readiness.profile!,
+            interests: readiness.profile!.interests ?? [],
+            careerTitle: readiness.careerTitle,
+            priorityGapSkills,
+          });
+
+          const { error: upsertError } = await supabase
+            .from("project_recommendations")
+            .upsert(
+              {
+                user_id: user.id,
+                recommendations: {
+                  inputSignature: currentSignature,
+                  projects: generated.projects,
+                },
+                model_used: generated.modelUsed,
+                created_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" }
+            );
+
+          if (upsertError) {
+            throw new Error(
+              `Failed to save project recommendations: ${upsertError.message}`
+            );
+          }
+
+          return {
+            projects: generated.projects,
+            modelUsed: generated.modelUsed,
+          };
+        },
       });
-      recommendations = generated.projects;
-      modelUsed = generated.modelUsed;
+      recommendations = guarded.value.projects;
+      modelUsed = guarded.value.modelUsed;
       refreshedFromCache = Boolean(normalized.projects);
-
-      const { error: upsertError } = await supabase
-        .from("project_recommendations")
-        .upsert(
-          {
-            user_id: user.id,
-            recommendations: {
-              inputSignature: currentSignature,
-              projects: recommendations,
-            },
-            model_used: modelUsed,
-            created_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        );
-
-      if (upsertError) {
-        return (
-          <div className="text-destructive">
-            Failed to save project recommendations: {upsertError.message}
-          </div>
-        );
-      }
     } catch (err) {
       if (!recommendations) {
         return (

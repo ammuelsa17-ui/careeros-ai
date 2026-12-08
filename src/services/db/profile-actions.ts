@@ -55,7 +55,7 @@ export async function saveStudentProfileAction(payload: {
     return { error: upsertError.message };
   }
 
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
   revalidatePath("/onboarding");
   redirect("/dashboard");
 }

@@ -14,6 +14,7 @@ import {
   buildDigitalTwinSnapshot,
   computeConnectedInputSignature,
 } from "@/lib/digital-twin-engine";
+import { executeGuardedAiGeneration } from "@/lib/security/ai-guard";
 import type { DigitalTwinData } from "@/schemas/digital-twin";
 import { generateDigitalTwin } from "@/services/ai/gemini-digital-twin";
 import { getAuthenticatedUser } from "@/services/db/profiles";
@@ -52,6 +53,7 @@ export async function DigitalTwinView() {
   const snapshot = buildDigitalTwinSnapshot(readiness);
   const currentSignature = computeConnectedInputSignature({
     careerId: readiness.careerId,
+    skills: readiness.profile.skills,
     readinessPct: snapshot.verifiedReadinessPct,
     coveragePct: snapshot.assessmentCoveragePct,
     completedCount: snapshot.completedMilestonesCount,
@@ -78,31 +80,41 @@ export async function DigitalTwinView() {
 
   if (!twin || twin.inputSignature !== currentSignature) {
     try {
-      const generated = await generateDigitalTwin({
-        profile: readiness.profile,
-        snapshot,
-      });
-      twin = { ...generated.twin, inputSignature: currentSignature };
-      modelUsed = generated.modelUsed;
-      refreshedFromCache = Boolean(existing?.twin);
+      const guarded = await executeGuardedAiGeneration({
+        userId: user.id,
+        feature: "digital-twin",
+        inputSignature: currentSignature,
+        generate: async () => {
+          const generated = await generateDigitalTwin({
+            profile: readiness.profile!,
+            snapshot,
+          });
+          const nextTwin = { ...generated.twin, inputSignature: currentSignature };
 
-      const { error: upsertError } = await supabase.from("digital_twin").upsert(
-        {
-          user_id: user.id,
-          twin,
-          model_used: modelUsed,
-          created_at: new Date().toISOString(),
+          const { error: upsertError } = await supabase
+            .from("digital_twin")
+            .upsert(
+              {
+                user_id: user.id,
+                twin: nextTwin,
+                model_used: generated.modelUsed,
+                created_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" }
+            );
+
+          if (upsertError) {
+            throw new Error(
+              `Failed to save digital twin: ${upsertError.message}`
+            );
+          }
+
+          return { twin: nextTwin, modelUsed: generated.modelUsed };
         },
-        { onConflict: "user_id" }
-      );
-
-      if (upsertError) {
-        return (
-          <div className="text-destructive">
-            Failed to save digital twin: {upsertError.message}
-          </div>
-        );
-      }
+      });
+      twin = guarded.value.twin;
+      modelUsed = guarded.value.modelUsed;
+      refreshedFromCache = Boolean(existing?.twin);
     } catch (err) {
       if (!twin) {
         return (

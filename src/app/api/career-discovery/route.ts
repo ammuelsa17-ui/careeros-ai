@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { rankAllCareerPaths } from "@/lib/career-compatibility";
+import {
+  AiGuardError,
+  executeGuardedAiGeneration,
+} from "@/lib/security/ai-guard";
 import { selectCareerSchema } from "@/schemas/career-discovery";
 import {
   GeminiDiscoveryError,
@@ -102,31 +106,65 @@ export async function POST(request: Request) {
   const topThree = rankedPaths.slice(0, 3);
 
   try {
-    const { recommendations, modelUsed } =
-      await generateCareerDiscoveryRecommendations(profile, topThree);
-
-    const { discovery, error: saveError } = await saveCareerDiscoveryForUser({
+    const guarded = await executeGuardedAiGeneration({
       userId: user.id,
-      profileSignature: currentSignature,
-      recommendations,
-      modelUsed,
-      selectedCareerId: existing?.selectedCareerId ?? null,
+      feature: "career-discovery",
+      inputSignature: currentSignature,
+      forceRefresh,
+      readCached: async () => {
+        const { discovery: latest } = await getCareerDiscoveryForUser(user.id);
+        if (
+          latest &&
+          latest.profileSignature === currentSignature &&
+          latest.recommendations.length === 3
+        ) {
+          return latest;
+        }
+        return null;
+      },
+      generate: async () => {
+        const { recommendations, modelUsed } =
+          await generateCareerDiscoveryRecommendations(profile, topThree);
+
+        const { discovery, error: saveError } =
+          await saveCareerDiscoveryForUser({
+            userId: user.id,
+            profileSignature: currentSignature,
+            recommendations,
+            modelUsed,
+            selectedCareerId: existing?.selectedCareerId ?? null,
+          });
+
+        if (saveError || !discovery) {
+          throw new Error(saveError ?? "Failed to save career recommendations.");
+        }
+        return discovery;
+      },
     });
 
-    if (saveError || !discovery) {
-      return NextResponse.json(
-        { error: saveError ?? "Failed to save career recommendations." },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
-      discovery,
-      cached: false,
+      discovery: guarded.value,
+      cached: guarded.cached,
       isStale: false,
       allPaths: rankedPaths,
     });
   } catch (err) {
+    if (err instanceof AiGuardError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+          retryAfter: err.retryAfter,
+          retryable: true,
+        },
+        {
+          status: err.status,
+          headers: err.retryAfter
+            ? { "Retry-After": String(err.retryAfter) }
+            : undefined,
+        }
+      );
+    }
     if (err instanceof GeminiDiscoveryError) {
       return NextResponse.json(
         {

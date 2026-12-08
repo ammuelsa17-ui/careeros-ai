@@ -20,6 +20,7 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import { computeConnectedInputSignature } from "@/lib/digital-twin-engine";
 import { calculateRoadmapProgress } from "@/lib/progress-engine";
+import { executeGuardedAiGeneration } from "@/lib/security/ai-guard";
 import { computeSkillGrowth } from "@/lib/skill-growth";
 import type { ProgressSummary } from "@/schemas/progress";
 import { generateProgressTracking } from "@/services/ai/gemini-progress-tracking";
@@ -96,6 +97,7 @@ export async function ProgressView() {
 
   const currentSignature = computeConnectedInputSignature({
     careerId: activeCareerId,
+    skills: profile.skills,
     latestAssessmentId: careerAssessments[careerAssessments.length - 1]?.id ?? null,
     completedCount: deterministic.completedCount,
     totalMilestones: deterministic.totalMilestones,
@@ -122,32 +124,41 @@ export async function ProgressView() {
 
   if (!progress || progress.inputSignature !== currentSignature) {
     try {
-      const generated = await generateProgressTracking({
-        profile,
-        roadmap: latestRoadmap,
+      const guarded = await executeGuardedAiGeneration({
+        userId: user.id,
+        feature: "progress-tracking",
+        inputSignature: currentSignature,
+        generate: async () => {
+          const generated = await generateProgressTracking({
+            profile,
+            roadmap: latestRoadmap,
+          });
+          const nextProgress: ProgressSummary = {
+            ...generated.progress,
+            inputSignature: currentSignature,
+          };
+
+          const { error: upsertError } = await supabase
+            .from("progress_tracking")
+            .upsert(
+              {
+                user_id: user.id,
+                progress: nextProgress,
+                model_used: generated.modelUsed,
+                created_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" }
+            );
+
+          if (upsertError) {
+            throw new Error(`Failed to save progress: ${upsertError.message}`);
+          }
+
+          return { progress: nextProgress, modelUsed: generated.modelUsed };
+        },
       });
-      progress = { ...generated.progress, inputSignature: currentSignature };
-      modelUsed = generated.modelUsed;
-
-      const { error: upsertError } = await supabase
-        .from("progress_tracking")
-        .upsert(
-          {
-            user_id: user.id,
-            progress,
-            model_used: modelUsed,
-            created_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        );
-
-      if (upsertError) {
-        return (
-          <div className="text-destructive">
-            Failed to save progress: {upsertError.message}
-          </div>
-        );
-      }
+      progress = guarded.value.progress;
+      modelUsed = guarded.value.modelUsed;
     } catch (err) {
       if (!progress) {
         return (

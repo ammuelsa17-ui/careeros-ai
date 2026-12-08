@@ -108,6 +108,21 @@ docs/                               # Architecture and algorithm docs
 
 ---
 
+## Security Architecture, AI Caching & Usage Quotas
+
+- **Distributed Rate Limiting (`src/lib/security/rate-limit.ts`, `src/services/db/supabase/proxy.ts`):**
+  - Enforces atomic Upstash Redis (`EVAL` Lua) sliding/fixed-window rate limits across all `/api/*` routes and auth Server Actions (`/login`, `/signup`).
+  - Uses spoofing-resistant client IP extraction (`x-vercel-forwarded-for`, `cf-connecting-ip`, `fly-client-ip`, `x-real-ip`, and rightmost `x-forwarded-for` in `src/lib/security/client-ip.ts`) alongside verified Supabase `user.id` isolation.
+  - Classifies endpoints into `auth` (10/min), `ai` (`POST` AI generation, 15/min), `write` (`POST`/`PUT`/`PATCH`/`DELETE`, 30/min), and `read` (`GET`/`HEAD`/`OPTIONS`, 60/min).
+- **AI Caching, Deduplication & Quotas (`src/lib/security/ai-guard.ts`):**
+  - All `GET` AI endpoints (`/api/career-discovery`, `/api/skill-gaps`, `/api/roadmap`, `/api/interview`, `/api/progress-tracking`, `/api/project-recommendations`, `/api/digital-twin`) serve cached Supabase records + `isStale` flags without invoking Gemini.
+  - Cache hits never consume per-user or global AI quotas. Profile updates, career switches, assessment retakes, and roadmap milestone updates automatically invalidate stale `inputSignature` hashes.
+  - Distributed request deduplication uses same-instance coalescing plus cross-instance Redis locks (`SET ... NX PX`) with unique ownership tokens, 10s heartbeat renewal, and atomic Lua release.
+  - Configurable daily quotas (`AI_DAILY_QUOTA_PER_USER="25"`, `AI_DAILY_GLOBAL_BUDGET="500"`) protect Gemini free-tier limits.
+  - **Fail-Closed Outage Protection:** When Upstash Redis is configured and becomes unavailable, uncached AI generation fails closed (`503 AI_SERVICE_UNAVAILABLE`) while cached `GET` reads and persisted dashboard views remain accessible (`AI_FAIL_CLOSED_ON_REDIS_OUTAGE="true"`).
+
+---
+
 ## Local Installation & Environment Variables
 
 1. **Install dependencies:**
@@ -128,6 +143,11 @@ docs/                               # Architecture and algorithm docs
    NEXT_PUBLIC_SUPABASE_URL="your-supabase-project-url"
    NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
    GEMINI_API_KEY="your-gemini-api-key"
+   UPSTASH_REDIS_REST_URL="your-upstash-redis-rest-url"
+   UPSTASH_REDIS_REST_TOKEN="your-upstash-redis-rest-token"
+   AI_DAILY_QUOTA_PER_USER="25"
+   AI_DAILY_GLOBAL_BUDGET="500"
+   AI_FAIL_CLOSED_ON_REDIS_OUTAGE="true"
    ```
 
 3. **Apply Supabase migrations `001`–`009`** in order via the Supabase SQL Editor.
@@ -143,10 +163,14 @@ docs/                               # Architecture and algorithm docs
 ## Latest Testing & Verification Results
 
 ### Automated Checks
-- `npm test` (`tsx src/tests/roadmap-logic.test.ts` with `node:assert/strict`) — **6/6 automated test groups passed** (verified resources fallback, workload clamping & timeline realism, roadmap diff & milestone preservation, career switching isolation & restoration, connected input signature invalidation, and readiness consistency & same-career skill growth).
+- `npm test` — **21/21 automated assertions passed** across 4 suites:
+  - `src/tests/roadmap-logic.test.ts` (**6/6**): Verified resources fallback, workload clamping, roadmap diff & milestone preservation, career switching isolation, input signature invalidation, and readiness consistency.
+  - `src/tests/rate-limit.test.ts` (**7/7**): Method/route classification (`PATCH`, `GET` cached reads vs `POST` AI), IP spoofing resistance, concurrent burst atomicity, window expiry, user isolation, 10,000-entry memory cap, and Upstash `EVAL` + outage fail-closed/read-fallback.
+  - `src/tests/ai-guard.test.ts` (**5/5**): Cache-no-quota, concurrent request deduplication, per-user & global daily budgets, Redis lock ownership + heartbeat renewal + atomic Lua release, and fail-closed outage handling with cached read preservation.
+  - `src/tests/workflow-verification.test.ts` (**3/3**): Cache invalidation on profile updates, career switching, assessment retakes, and milestone progress updates.
 - `npm run lint` (`eslint src/**/*.ts src/**/*.tsx`) — **Passed** (`0` errors).
 - `npx tsc --noEmit` — **Passed** (`0` errors).
-- `npm run build` (`next build` with Turbopack) — **Passed** (`25/25` routes, `0` errors).
+- `npm run build` (`next build` with Turbopack) — **Passed** (`25/25` routes + `ƒ Proxy (Middleware)`, `0` errors).
 
 ### Live Verification Highlights (`https://careeros-ai-gold.vercel.app/`)
 - Verified route protection, Supabase RLS isolation, career switching without cross-career milestone leakage, assessment submission/retaking (`+47 percentage points` growth), interactive skill gap filters, adaptive roadmap milestone persistence, gap-aligned project recommendations, Career Growth Analytics (`1/4` tasks, `~1.8h/day` plan), Digital Twin what-if projections (`+pts`), Placement Readiness Center with interactive Advisory AI Answer Evaluation, and sticky/scrollable desktop & mobile sidebar navigation with `0` console errors and `0` HTTP `>= 400` responses.
