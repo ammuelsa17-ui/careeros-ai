@@ -1,5 +1,7 @@
 # CareerOS AI
 
+**[Internship match](docs/internship-match.md)** compares a posting and résumé in the browser without sign-in. Developed with OpenAI Codex. No additional runtime AI or third-party service is used.
+
 **From Career Confusion to Career Readiness.**
 
 CareerOS AI is an adaptive career intelligence and development platform built for students (**UnsaidTalks AI-Powered Career Development Hackathon**). It guides students from scattered coursework, projects, and interests toward structured, evidence-backed career readiness.

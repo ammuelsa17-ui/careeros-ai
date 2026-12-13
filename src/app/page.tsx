@@ -106,15 +106,15 @@ export default function HomePage() {
                   Get Started
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/match"
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "h-11 border-border bg-card px-5 text-sm font-medium text-teal-deep hover:bg-sage-tint/60"
                   )}
                 >
-                  How it works
-                </a>
+                  Try internship match
+                </Link>
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/80 pt-5 text-xs font-medium text-muted-foreground">
