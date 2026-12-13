@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Compass, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, FileText, LockKeyhole, Sparkles } from "lucide-react";
 import { compareSkills } from "@/lib/internship-match";
 
-const sample = {
-  job: "Software Engineering Intern • Bengaluru\n\nBuild REST APIs with Java and Spring Boot. Write unit tests, work with SQL and Git, and apply data structures and algorithms.",
-  resume: "Second-year CSE student\n\nBuilt a library app in Java with SQL for book searches. Used Git for version control and practised DSA in C++.",
-};
+import { sample } from "@/lib/match-examples";
+import { PublicHeader } from "@/components/landing/public-header";
 
 export default function InternshipMatch() {
   const [job, setJob] = useState("");
@@ -16,30 +14,20 @@ export default function InternshipMatch() {
   const result = job.trim() && resume.trim() ? compareSkills(job, resume) : null;
 
   return (
-    <>
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link href="/" className="flex items-center gap-2 font-bold">
-            <Compass className="size-8 rounded-lg bg-teal-deep p-1.5 text-warm-sand" />
-            CareerOS AI
-          </Link>
-          <Link href="/dashboard/interview" className="flex items-center gap-2 text-sm font-semibold">
-            Interview prep <ArrowRight size={16} />
-          </Link>
-        </div>
-      </header>
+    <div className="public-career">
+      <PublicHeader matcher />
       <main className="mx-auto w-full max-w-5xl px-5 py-9 sm:py-14">
         <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-brand">Internship match</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">What does your résumé cover?</h1>
+        <h1 className="mt-3 text-4xl font-semibold tracking-[-.045em] sm:text-5xl">What does your résumé <em className="font-serif font-normal text-emerald-brand">cover?</em></h1>
         <p className="mt-4 text-muted-foreground">Compare a software role with your skills and projects. Results update as you type.</p>
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="flex items-center gap-2"><LockKeyhole size={15} />Text stays in this tab. No sign-in needed.</span>
           <div className="flex gap-5 font-semibold">
-            {!job && !resume && <button className="flex cursor-pointer items-center gap-2 hover:underline" onClick={() => {
+            {!job && !resume && <button className="flex cursor-pointer items-center gap-2 rounded-full border bg-card px-4 py-2 hover:bg-sage-tint" onClick={() => {
               setJob(sample.job);
               setResume(sample.resume);
             }}><Sparkles size={16} />Try an example</button>}
-            {(job || resume) && <button className="cursor-pointer underline" onClick={() => {
+            {(job || resume) && <button className="cursor-pointer rounded-full border bg-card px-4 py-2 hover:bg-sage-tint" onClick={() => {
               setJob("");
               setResume("");
             }}>Clear both</button>}
@@ -47,11 +35,11 @@ export default function InternshipMatch() {
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {[
-            { label: "Job description", value: job, change: setJob, hint: "Paste the responsibilities and requirements…" },
-            { label: "Your résumé", value: resume, change: setResume, hint: "Paste your projects and skills. Leave out contact details…" },
-          ].map(({ label, value, change, hint }) => (
-            <label key={label} className="rounded-2xl border bg-card p-5 font-semibold focus-within:ring-2 focus-within:ring-emerald-brand">
-              {label}
+            { icon: BriefcaseBusiness, label: "Job description", value: job, change: setJob, hint: "Paste the responsibilities and requirements…" },
+            { icon: FileText, label: "Your résumé", value: resume, change: setResume, hint: "Paste your projects and skills. Leave out contact details…" },
+          ].map(({ icon: Icon, label, value, change, hint }) => (
+            <label key={label} className="rounded-2xl border bg-card p-5 shadow-sm font-semibold focus-within:ring-2 focus-within:ring-emerald-brand">
+              <span className="flex items-center gap-3"><Icon className="size-8 rounded-lg bg-sage-tint p-2" />{label}</span>
               <textarea className="mt-3 block min-h-32 w-full resize-y border-t pt-3 text-base font-normal leading-relaxed outline-none sm:text-sm"
                 value={value} onChange={event => change(event.target.value)} rows={5}
                 spellCheck={false} autoComplete="off" placeholder={hint} />
@@ -87,7 +75,10 @@ export default function InternshipMatch() {
           ) : <p className="mt-2 text-sm text-sage-tint">Look for named technologies like Python, React or SQL in the requirements.</p>}
         </section>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">This compares keywords from a limited software skills list. It counts optional skills too and cannot assess proficiency or predict selection.</p>
+        <Link href="/dashboard/interview" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold hover:underline">
+          Practise interview questions <ArrowRight size={16} />
+        </Link>
       </main>
-    </>
+    </div>
   );
 }

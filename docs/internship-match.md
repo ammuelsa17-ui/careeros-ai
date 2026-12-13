@@ -7,3 +7,5 @@ The client matches a fixed catalog of software terms with case-insensitive bound
 This is keyword coverage. Optional and negated mentions count, unfamiliar terms can be missed, and an absent keyword does not establish a skill gap. The comparison never changes verified assessment scores. The component keeps inputs in React state and sends neither text to storage, an API, nor an AI model.
 
 Run npm test for alias and boundary checks. For manual QA, try a posting without technical terms, edit a missing term into the résumé, and verify that clearing removes results.
+
+The homepage cycles through three illustrative examples using the same comparison function. The software engineering sample is shared with the matcher. Use the arrows to explore without submitting personal data.

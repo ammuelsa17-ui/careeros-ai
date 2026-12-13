@@ -89,3 +89,7 @@
     @apply font-sans;
   }
 }
+
+.public-career {
+  font-family: var(--font-plus-jakarta-sans, ui-sans-serif), system-ui, sans-serif;
+}
